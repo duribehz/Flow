@@ -9,7 +9,6 @@ import type { CreateSupplyInput } from "./supplies.dto.js";
 import type { Supply } from "./supplies.repo.js";
 
 const createSupplyInput: CreateSupplyInput = {
-  sku: "COC-001",
   name: "Aceite vegetal",
   description: "Aceite para cocina",
   unitId: "10000000-0000-4000-8000-000000000001",
@@ -22,7 +21,7 @@ const createSupplyInput: CreateSupplyInput = {
 
 const supply: Supply = {
   id: "30000000-0000-4000-8000-000000000001",
-  sku: createSupplyInput.sku,
+  sku: "D4746E79",
   name: createSupplyInput.name,
   description: createSupplyInput.description ?? null,
   unitCost: createSupplyInput.unitCost ?? 0,
@@ -122,13 +121,26 @@ describe("supply routes", () => {
     expect(createSupplyMock).toHaveBeenCalledWith(createSupplyInput, testDb);
   });
 
+  test("rejects a manually sent supply code", async () => {
+    const response = await createTestApp().request("/v1/supplies", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...createSupplyInput, sku: "COC-001" }),
+    });
+
+    expect(response.status).toBe(400);
+    expect(createSupplyMock).not.toHaveBeenCalledWith(
+      expect.objectContaining({ sku: "COC-001" }),
+      testDb,
+    );
+  });
+
   test("applies defaults when creating a supply", async () => {
     receivedCreateInput = undefined;
     const response = await createTestApp().request("/v1/supplies", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        sku: createSupplyInput.sku,
         name: createSupplyInput.name,
         unitId: createSupplyInput.unitId,
         categoryId: createSupplyInput.categoryId,

@@ -10,7 +10,6 @@ export const supplierIdsSchema = z
 
 export const createSupplySchema = z
   .object({
-    sku: z.string().trim().min(1).max(100),
     name: z.string().trim().min(1).max(200),
     description: z.string().trim().min(1).nullable().optional(),
     unitId: z.uuid(),
@@ -20,6 +19,7 @@ export const createSupplySchema = z
     active: z.boolean().default(true),
     trackInventory: z.boolean().default(false),
   })
+  .strict()
   .openapi("CreateSupply");
 
 export type CreateSupplyInput = z.infer<typeof createSupplySchema>;
@@ -71,7 +71,6 @@ export const updateSupplyInventoryTrackingSchema = z
 
 export const updateSupplySchema = z
   .object({
-    sku: z.string().trim().min(1).max(100).optional(),
     name: z.string().trim().min(1).max(200).optional(),
     description: z.string().trim().min(1).nullable().optional(),
     unitId: z.uuid().optional(),

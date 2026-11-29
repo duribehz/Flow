@@ -3,6 +3,7 @@ import { DB, type Executor } from "@/shared/infrastructure/database/client.js";
 import type { CreateSupplyInput } from "../supplies.dto.js";
 import { SuppliesRepo } from "../supplies.repo.js";
 import { validateSupplierIds } from "../validate-supplier-ids.js";
+import { generateSupplyCode, MAX_SUPPLY_CODE_ATTEMPTS } from "../supply-code.js";
 
 export async function createSupplyUseCase(input: CreateSupplyInput, db: Executor = DB) {
   validateSupplierIds(input.supplierIds);
@@ -26,11 +27,10 @@ export async function createSupplyUseCase(input: CreateSupplyInput, db: Executor
     throw new AppError(404, "SUPPLIER_NOT_FOUND", "One or more suppliers were not found");
   }
 
-  const supply = await suppliesRepo.createSupply(input);
-
-  if (!supply) {
-    throw new AppError(409, "SUPPLY_SKU_CONFLICT", "A supply with this SKU already exists");
+  for (let attempt = 0; attempt < MAX_SUPPLY_CODE_ATTEMPTS; attempt++) {
+    const supply = await suppliesRepo.createSupply({ ...input, sku: generateSupplyCode() });
+    if (supply) return supply;
   }
 
-  return supply;
+  throw new AppError(409, "SUPPLY_SKU_CONFLICT", "Could not generate a unique supply code");
 }

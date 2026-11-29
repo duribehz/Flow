@@ -24,7 +24,7 @@ export class SuppliesRepo {
     return supplyWithSuppliers;
   }
 
-  createSupply(input: CreateSupplyInput) {
+  createSupply(input: CreateSupplyInput & { sku: string }) {
     const { supplierIds, ...supplyInput } = input;
 
     return this.runInTransaction(async (conn) => {

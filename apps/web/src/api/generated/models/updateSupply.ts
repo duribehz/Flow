@@ -9,11 +9,6 @@
 export interface UpdateSupply {
   /**
    * @minLength 1
-   * @maxLength 100
-   */
-  sku?: string;
-  /**
-   * @minLength 1
    * @maxLength 200
    */
   name?: string;

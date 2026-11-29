@@ -86,7 +86,6 @@ export function CreateSupplyDialog({
     }
 
     const payload = {
-      sku: String(formData.get("sku") ?? "").trim(),
       name: String(formData.get("name") ?? "").trim(),
       description: description || null,
       categoryId,
@@ -136,18 +135,6 @@ export function CreateSupplyDialog({
 
           <form onSubmit={handleSubmit} className="space-y-5 p-6">
             <div className="grid gap-5 sm:grid-cols-2">
-              <Field label="Código" htmlFor="supply-sku">
-                <Input
-                  id="supply-sku"
-                  name="sku"
-                  defaultValue={supply?.sku ?? ""}
-                  required
-                  maxLength={100}
-                  autoFocus
-                  placeholder="COC-006"
-                  className="h-11"
-                />
-              </Field>
               <Field label="Nombre" htmlFor="supply-name">
                 <Input
                   id="supply-name"
@@ -155,6 +142,7 @@ export function CreateSupplyDialog({
                   defaultValue={supply?.name ?? ""}
                   required
                   maxLength={200}
+                  autoFocus
                   placeholder="Nombre del artículo"
                   className="h-11"
                 />
