@@ -1,10 +1,18 @@
 import { useNavigate } from "@tanstack/react-router";
-import { ArrowRight, ClipboardCheck } from "lucide-react";
 
 import { useGetReceipts } from "@/api/generated/receipts/receipts";
 import { ApiError } from "@/api/http-client";
 import { PageFrame, PageHeader } from "@/components/operational/page-header";
 import { StatusBadge } from "@/components/operational/status-badge";
+import { Card } from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { formatDate, formatDateTime } from "@/lib/operational-format";
 import { EmptyState, ErrorState, LoadingState } from "./logistics-ui";
 
@@ -16,7 +24,6 @@ export function ReceiptsPage() {
   return (
     <PageFrame>
       <PageHeader
-        eyebrow="Logística"
         title="Recepciones"
         description="Registra la revisión física de los pedidos enviados y sus incidencias."
       />
@@ -31,37 +38,45 @@ export function ReceiptsPage() {
         />
       )}
       {!query.isLoading && !query.error && receipts.length > 0 && (
-        <div className="grid gap-3">
-          {receipts.map((receipt) => (
-            <button
-              key={receipt.id}
-              type="button"
-              className="group flex w-full flex-col gap-4 rounded-xl border bg-card p-5 text-left hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:flex-row sm:items-center sm:justify-between"
-              onClick={() =>
-                void navigate({ to: "/receipts/$receiptId", params: { receiptId: receipt.id } })
-              }
-            >
-              <span className="flex items-center gap-4">
-                <span className="rounded-lg bg-muted p-2.5">
-                  <ClipboardCheck className="size-5" />
-                </span>
-                <span>
-                  <span className="block font-semibold">{receipt.receiptNumber}</span>
-                  <span className="text-sm text-muted-foreground">
-                    {receipt.branch.name} · Fecha operativa {formatDate(receipt.businessDate)}
-                  </span>
-                  <span className="mt-1 block text-xs text-muted-foreground">
-                    Iniciada {formatDateTime(receipt.startedAt)}
-                  </span>
-                </span>
-              </span>
-              <span className="flex items-center justify-between gap-4 sm:justify-end">
-                <StatusBadge status={receipt.status} />
-                <ArrowRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-1" />
-              </span>
-            </button>
-          ))}
-        </div>
+        <Card className="gap-0 py-0 shadow-sm">
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead>RECEPCIÓN</TableHead>
+                <TableHead>SUCURSAL</TableHead>
+                <TableHead>FECHA OPERATIVA</TableHead>
+                <TableHead className="hidden md:table-cell">INICIADA</TableHead>
+                <TableHead>ESTADO</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {receipts.map((receipt) => (
+                <TableRow
+                  key={receipt.id}
+                  className="cursor-pointer"
+                  onClick={() =>
+                    void navigate({
+                      to: "/receipts/$receiptId",
+                      params: { receiptId: receipt.id },
+                    })
+                  }
+                >
+                  <TableCell className="font-semibold">{receipt.receiptNumber}</TableCell>
+                  <TableCell className="text-sm">{receipt.branch.name}</TableCell>
+                  <TableCell className="text-sm whitespace-nowrap">
+                    {formatDate(receipt.businessDate)}
+                  </TableCell>
+                  <TableCell className="hidden text-sm whitespace-nowrap md:table-cell">
+                    {formatDateTime(receipt.startedAt)}
+                  </TableCell>
+                  <TableCell>
+                    <StatusBadge status={receipt.status} />
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </Card>
       )}
     </PageFrame>
   );

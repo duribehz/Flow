@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate, useParams } from "@tanstack/react-router";
-import { ArrowLeft, Loader2, Plus, RefreshCw, Save, Search, Send, Trash2, X } from "lucide-react";
+import { Loader2, Plus, RefreshCw, Save, Search, Send, Trash2, X } from "lucide-react";
 
 import { useGetBranchSupplySettings } from "@/api/generated/branch-supply-settings/branch-supply-settings";
 import { useGetInventoryLastReports } from "@/api/generated/inventory/inventory";
@@ -25,6 +25,7 @@ import { useGetReceipts } from "@/api/generated/receipts/receipts";
 import { useGetShipments } from "@/api/generated/shipments/shipments";
 import { ApiError } from "@/api/http-client";
 import { PageFrame, PageHeader } from "@/components/operational/page-header";
+import { BackButton } from "@/components/operational/back-button";
 import { StatusBadge } from "@/components/operational/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -136,15 +137,12 @@ export function OrderDetailPage() {
 
   return (
     <PageFrame>
+      <BackButton onClick={() => void navigate({ to: "/orders" })} />
       <PageHeader
-        eyebrow="Pedido de abastecimiento"
         title={order.requestNumber}
         description={`${order.branch.name} · Solicitado por ${order.requestedBy.userName}`}
         actions={
           <>
-            <Button variant="outline" onClick={() => void navigate({ to: "/orders" })}>
-              <ArrowLeft /> Volver
-            </Button>
             {isDraft && (
               <Button
                 disabled={
@@ -428,7 +426,7 @@ function AddLineForm({
     const storedQuantity = parseStoredQuantity(quantity);
     if (!supplyId || !purposeId || storedQuantity === null || storedQuantity === 0) {
       setError(
-        "Selecciona artículo y propósito, e ingresa una cantidad válida con hasta dos decimales.",
+        "Selecciona artículo y propósito, e ingresa una cantidad válida con hasta tres decimales.",
       );
       return;
     }
@@ -454,7 +452,7 @@ function AddLineForm({
   const storedQuantity = parseStoredQuantity(quantity);
   const preview =
     selectedSupply && storedQuantity !== null
-      ? Number((BigInt(selectedSupply.unitCost) * BigInt(storedQuantity) + 50n) / 100n)
+      ? Number((BigInt(selectedSupply.unitCost) * BigInt(storedQuantity) + 500n) / 1000n)
       : null;
 
   return (
@@ -690,7 +688,7 @@ function OrderLine({
   async function updateLine() {
     const storedQuantity = parseStoredQuantity(quantity);
     if (!purposeId || storedQuantity === null || storedQuantity === 0) {
-      setValidationError("Ingresa una cantidad válida con hasta dos decimales.");
+      setValidationError("Ingresa una cantidad válida con hasta tres decimales.");
       return;
     }
     if (

@@ -25,10 +25,12 @@ export const receiptStatus = pgEnum("receipt_status", [
 ]);
 export const receiptItemCondition = pgEnum("receipt_item_condition", [
   "good",
+  "missing",
   "damaged",
+  "excess",
   "expired",
   "incorrect",
-  "not_arrived",
+  "other",
 ]);
 export const incidentType = pgEnum("incident_type", [
   "missing",
@@ -104,7 +106,7 @@ export const receiptItems = pgTable(
     ),
     check(
       "receipt_items_quantities_check",
-      sql`${table.expectedQuantity} between 0 and 9007199254740991 and ${table.receivedQuantity} between 0 and 9007199254740991 and ${table.unitPriceAtReceipt} between 0 and 9007199254740991 and ${table.receivedAmount} between 0 and 9007199254740991 and (${table.condition} <> 'not_arrived' or ${table.receivedQuantity} = 0)`,
+      sql`${table.expectedQuantity} between 0 and 9007199254740991 and ${table.receivedQuantity} between 0 and 9007199254740991 and ${table.unitPriceAtReceipt} between 0 and 9007199254740991 and ${table.receivedAmount} between 0 and 9007199254740991`,
     ),
   ],
 );

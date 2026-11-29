@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
-import { ArrowLeft, Loader2, Save, Settings2 } from "lucide-react";
+import { Loader2, Save, Settings2 } from "lucide-react";
 
 import type {
   BranchSupplySetting,
@@ -17,6 +17,7 @@ import { useGetSupplies } from "@/api/generated/supplies/supplies";
 import { useGetUsagePurposes } from "@/api/generated/usage-purposes/usage-purposes";
 import { ApiError } from "@/api/http-client";
 import { PageFrame, PageHeader } from "@/components/operational/page-header";
+import { BackButton } from "@/components/operational/back-button";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -66,11 +67,8 @@ export function BranchSupplySettingsPage() {
 
   return (
     <PageFrame>
-      <Button variant="ghost" className="w-fit" onClick={() => void navigate({ to: "/branches" })}>
-        <ArrowLeft /> Volver a sucursales
-      </Button>
+      <BackButton onClick={() => void navigate({ to: "/branches" })} />
       <PageHeader
-        eyebrow="Configuración de operación"
         title={branch?.name ?? "Artículos por sucursal"}
         description="Activa los artículos que se cuentan en esta sucursal y define su modo y su stock objetivo."
         actions={
@@ -202,7 +200,7 @@ function SupplySettingCard({
       return;
     }
     if (weeklyTargets.some((target) => target.targetQuantity < 0)) {
-      setError("Las metas deben ser cantidades válidas con máximo dos decimales.");
+      setError("Las metas deben ser cantidades válidas con máximo tres decimales.");
       return;
     }
     if (mode === "fixed" && weeklyTargets.length === 0) {

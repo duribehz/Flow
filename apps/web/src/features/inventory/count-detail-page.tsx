@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "@tanstack/react-router";
-import { ArrowLeft, Check, CircleAlert, Loader2, Plus, Save, Search, Send, X } from "lucide-react";
+import { Check, CircleAlert, Loader2, Plus, Save, Search, Send, X } from "lucide-react";
 
 import { useGetBranches } from "@/api/generated/branches/branches";
 import { useGetInventoryLastReports } from "@/api/generated/inventory/inventory";
@@ -15,6 +15,7 @@ import {
 import { useGetSupplies } from "@/api/generated/supplies/supplies";
 import { ApiError } from "@/api/http-client";
 import { PageFrame, PageHeader } from "@/components/operational/page-header";
+import { BackButton } from "@/components/operational/back-button";
 import { StatusBadge } from "@/components/operational/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -290,15 +291,12 @@ export function CountDetailPage() {
 
   return (
     <PageFrame>
+      <BackButton onClick={() => void navigate({ to: "/inventory" })} />
       <PageHeader
-        eyebrow={day ? formatDate(day.businessDate) : "Existencias"}
         title={branchName ?? "Detalle de existencias"}
         description="Guarda cada artículo con su botón Guardar. Un campo vacío significa No contado; escribe 0 para registrar cero."
         actions={
           <>
-            <Button variant="outline" onClick={() => void navigate({ to: "/inventory" })}>
-              <ArrowLeft /> Existencias
-            </Button>
             <StatusBadge status={count.status} />
           </>
         }
@@ -498,7 +496,7 @@ export function CountDetailPage() {
                         />
                         {showItemError && (
                           <span id={`${inputId}-error`} className="text-xs text-destructive">
-                            Usa un número no negativo con máximo 2 decimales.
+                            Usa un número no negativo con máximo 3 decimales.
                           </span>
                         )}
                       </>

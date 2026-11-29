@@ -93,7 +93,6 @@ export function InventoryPage() {
   return (
     <PageFrame>
       <PageHeader
-        eyebrow="Operación diaria"
         title="Existencias"
         description="Abre el día de una sucursal y continúa sus existencias desde cualquier dispositivo."
         actions={

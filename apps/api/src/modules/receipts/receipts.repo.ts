@@ -244,13 +244,6 @@ export class ReceiptsRepo {
   async updateItem(receiptId: string, itemId: string, input: UpdateReceiptItemInput) {
     return this.runInTransaction(async (conn) => {
       await this.assertInProgress(receiptId, conn);
-      if (input.condition === "not_arrived" && input.receivedQuantity !== 0) {
-        throw new AppError(
-          400,
-          "NOT_ARRIVED_REQUIRES_ZERO_QUANTITY",
-          "Items that did not arrive must have zero received quantity",
-        );
-      }
       const [currentItem] = await conn
         .select()
         .from(receiptItems)
@@ -303,13 +296,6 @@ export class ReceiptsRepo {
             400,
             "RECEIPT_ITEMS_NOT_REVIEWED",
             "Review every receipt item before completing the receipt",
-          );
-        }
-        if (item.condition === "not_arrived" && item.receivedQuantity !== 0) {
-          throw new AppError(
-            400,
-            "NOT_ARRIVED_REQUIRES_ZERO_QUANTITY",
-            "Items that did not arrive must have zero received quantity",
           );
         }
       }

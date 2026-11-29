@@ -6,7 +6,7 @@ export const storedQuantitySchema = z
   .safe()
   .nonnegative()
   .describe(
-    "Stored quantity as a nonnegative integer in hundredths of the base unit (100 = 1 unit).",
+    "Stored quantity as a nonnegative integer in thousandths of the base unit (1000 = 1 unit).",
   );
 
 export const moneyCentsSchema = z
@@ -32,12 +32,12 @@ export function toStoredQuantity(quantity: number) {
   const decimalPlaces = fractionPart.length - exponent;
   let stored: bigint;
 
-  if (decimalPlaces <= 2) {
-    stored = digits * 10n ** BigInt(2 - decimalPlaces);
+  if (decimalPlaces <= 3) {
+    stored = digits * 10n ** BigInt(3 - decimalPlaces);
   } else {
-    const divisor = 10n ** BigInt(decimalPlaces - 2);
+    const divisor = 10n ** BigInt(decimalPlaces - 3);
     if (digits % divisor !== 0n) {
-      throw new RangeError("Quantity supports at most two decimal places");
+      throw new RangeError("Quantity supports at most three decimal places");
     }
     stored = digits / divisor;
   }
@@ -52,7 +52,7 @@ export function fromStoredQuantity(quantity: number) {
   if (!Number.isSafeInteger(quantity) || quantity < 0) {
     throw new RangeError("Stored quantity must be a safe nonnegative integer");
   }
-  return quantity / 100;
+  return quantity / 1000;
 }
 
 export function calculateLineTotal(storedQuantity: number, unitCostCents: number) {
@@ -65,7 +65,8 @@ export function calculateLineTotal(storedQuantity: number, unitCostCents: number
     throw new RangeError("Quantity and unit cost must be safe nonnegative integers");
   }
 
-  const total = (BigInt(storedQuantity) * BigInt(unitCostCents) + 50n) / 100n;
+  // storedQuantity is in thousandths; the result is rounded half-up to whole cents.
+  const total = (BigInt(storedQuantity) * BigInt(unitCostCents) + 500n) / 1000n;
   if (total > BigInt(Number.MAX_SAFE_INTEGER)) {
     throw new RangeError("Line total exceeds the safe integer range");
   }

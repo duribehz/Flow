@@ -64,7 +64,6 @@ export function OrdersPage() {
   return (
     <PageFrame>
       <PageHeader
-        eyebrow="Abastecimiento y logística"
         title="Pedidos"
         description="Consulta los pedidos enviados y su avance hasta la recepción."
       />

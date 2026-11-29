@@ -318,7 +318,7 @@ describe("inventory routes", () => {
     expect(document.paths["/v1/inventory-counts/{countId}/comments"]).toBeUndefined();
     expect(
       document.components.schemas.InventoryCountItem.properties.closingQuantity.description,
-    ).toContain("hundredths of the base unit");
+    ).toContain("thousandths of the base unit");
     expect(document.paths["/v1/inventory-shifts"]).toBeUndefined();
     expect(document.paths["/v1/inventory-closures"]).toBeUndefined();
   });

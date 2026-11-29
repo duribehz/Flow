@@ -25,7 +25,6 @@ export function IncidentsPage() {
   return (
     <PageFrame>
       <PageHeader
-        eyebrow="Logística"
         title="Incidencias"
         description="Consulta y resuelve diferencias detectadas durante la recepción."
       />

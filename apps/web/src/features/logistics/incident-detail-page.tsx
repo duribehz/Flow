@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "@tanstack/react-router";
-import { ArrowLeft, Loader2, Save } from "lucide-react";
+import { CheckCircle2, Loader2, Save } from "lucide-react";
 
 import type { UpdateIncidentStatus } from "@/api/generated/models";
 import {
@@ -8,6 +8,7 @@ import {
   usePatchIncidentsIncidentId,
 } from "@/api/generated/incidents/incidents";
 import { ApiError } from "@/api/http-client";
+import { BackButton } from "@/components/operational/back-button";
 import { PageFrame, PageHeader } from "@/components/operational/page-header";
 import { StatusBadge } from "@/components/operational/status-badge";
 import { Button } from "@/components/ui/button";
@@ -21,6 +22,7 @@ import {
   incidentTypeLabels,
   InlineMessage,
   LoadingState,
+  StatusMessage,
 } from "./logistics-ui";
 
 export function IncidentDetailPage() {
@@ -31,7 +33,7 @@ export function IncidentDetailPage() {
   const incident = query.data?.status === 200 ? query.data.data.data : undefined;
   const [status, setStatus] = useState<UpdateIncidentStatus>("open");
   const [resolution, setResolution] = useState("");
-  const [feedback, setFeedback] = useState<string>();
+  const [feedback, setFeedback] = useState<{ tone: "success" | "error"; text: string }>();
 
   useEffect(() => {
     if (!incident) return;
@@ -41,25 +43,38 @@ export function IncidentDetailPage() {
 
   async function handleSave(event: React.FormEvent) {
     event.preventDefault();
-    if ((status === "resolved" || status === "closed") && !resolution.trim()) {
-      setFeedback("Escribe una resolución antes de resolver o cerrar la incidencia.");
+    if (status === "resolved" && !resolution.trim()) {
+      setFeedback({
+        tone: "error",
+        text: "Escribe una resolución antes de marcar la incidencia como resuelta.",
+      });
       return;
     }
     setFeedback(undefined);
     try {
       await update.trigger({ status, resolution: resolution.trim() || null });
       await query.mutate();
-      setFeedback("Incidencia actualizada.");
+      setFeedback({ tone: "success", text: "Incidencia actualizada." });
     } catch (error) {
-      setFeedback(getErrorMessage(error));
+      setFeedback({ tone: "error", text: getErrorMessage(error) });
+    }
+  }
+
+  async function handleClose() {
+    setFeedback(undefined);
+    try {
+      await update.trigger({ status: "closed" });
+      await query.mutate();
+      setStatus("closed");
+      setFeedback({ tone: "success", text: "Incidencia cerrada." });
+    } catch (error) {
+      setFeedback({ tone: "error", text: getErrorMessage(error) });
     }
   }
 
   return (
     <PageFrame>
-      <Button variant="ghost" className="w-fit" onClick={() => void navigate({ to: "/incidents" })}>
-        <ArrowLeft /> Volver a incidencias
-      </Button>
+      <BackButton onClick={() => void navigate({ to: "/incidents" })} />
       {query.isLoading && <LoadingState label="Cargando incidencia…" />}
       {!query.isLoading && query.error && (
         <ErrorState
@@ -71,18 +86,15 @@ export function IncidentDetailPage() {
       {!query.isLoading && !query.error && incident && (
         <>
           <PageHeader
-            eyebrow={incident.incidentNumber}
             title={incidentTypeLabels[incident.type]}
-            description={`Reportada ${formatDateTime(incident.createdAt)}`}
+            description={`${incident.incidentNumber} · Reportada ${formatDateTime(incident.createdAt)}`}
             actions={<StatusBadge status={incident.status} />}
           />
           {feedback &&
-            (feedback === "Incidencia actualizada." ? (
-              <p role="status" className="text-sm text-emerald-700">
-                {feedback}
-              </p>
+            (feedback.tone === "success" ? (
+              <StatusMessage tone="success">{feedback.text}</StatusMessage>
             ) : (
-              <InlineMessage>{feedback}</InlineMessage>
+              <InlineMessage>{feedback.text}</InlineMessage>
             ))}
           <div className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
             <Card>
@@ -165,10 +177,22 @@ export function IncidentDetailPage() {
                       placeholder="Acciones tomadas y resultado"
                     />
                   </label>
-                  <Button type="submit" disabled={update.isMutating}>
-                    {update.isMutating ? <Loader2 className="animate-spin" /> : <Save />} Guardar
-                    cambios
-                  </Button>
+                  <div className="flex flex-wrap gap-3">
+                    <Button type="submit" disabled={update.isMutating}>
+                      {update.isMutating ? <Loader2 className="animate-spin" /> : <Save />}{" "}
+                      {update.isMutating ? "Guardando…" : "Guardar cambios"}
+                    </Button>
+                    {incident.status !== "closed" && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={update.isMutating}
+                        onClick={() => void handleClose()}
+                      >
+                        <CheckCircle2 /> Cerrar incidencia
+                      </Button>
+                    )}
+                  </div>
                 </form>
               </CardContent>
             </Card>

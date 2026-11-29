@@ -2,12 +2,15 @@ import { z } from "@hono/zod-openapi";
 import { moneyCentsSchema, storedQuantitySchema } from "@/shared/domain/quantities.js";
 
 export const receiptStatusValues = ["pending", "in_progress", "completed", "cancelled"] as const;
+// Condition uses the same catalog as incident types, plus "good" (no incident).
 export const receiptConditionValues = [
   "good",
+  "missing",
   "damaged",
+  "excess",
   "expired",
   "incorrect",
-  "not_arrived",
+  "other",
 ] as const;
 
 export const receiptIdParamsDTO = z.object({
@@ -33,10 +36,6 @@ export const updateReceiptItemDTO = z
   .object({
     receivedQuantity: storedQuantitySchema,
     condition: z.enum(receiptConditionValues),
-  })
-  .refine((item) => item.condition !== "not_arrived" || item.receivedQuantity === 0, {
-    message: "Items that did not arrive must have zero received quantity",
-    path: ["receivedQuantity"],
   })
   .openapi("UpdateReceiptItem");
 

@@ -132,7 +132,8 @@ export class IncidentsRepo {
       const status = input.status ?? incident.status;
       const resolution = input.resolution === undefined ? incident.resolution : input.resolution;
       const isResolved = status === "resolved" || status === "closed";
-      if (isResolved && !resolution?.trim()) {
+      // Closing only needs the resolution when the incident is marked resolved.
+      if (status === "resolved" && !resolution?.trim()) {
         throw new AppError(
           400,
           "INCIDENT_RESOLUTION_REQUIRED",

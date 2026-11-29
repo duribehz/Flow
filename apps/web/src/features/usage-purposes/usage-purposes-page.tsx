@@ -48,7 +48,6 @@ export function UsagePurposesPage() {
   return (
     <PageFrame>
       <PageHeader
-        eyebrow="Administración de catálogo"
         title="Propósitos de uso"
         description="Define los destinos que se asignan a cada partida de un pedido, como operación, limpieza o promoción."
       />

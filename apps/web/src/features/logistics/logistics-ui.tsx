@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { AlertTriangle, Loader2, PackageOpen, RefreshCw } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Loader2, PackageOpen, RefreshCw } from "lucide-react";
 
 import { ApiError } from "@/api/http-client";
 import { Button } from "@/components/ui/button";
@@ -79,6 +79,25 @@ export function InlineMessage({ children }: { children: ReactNode }) {
   );
 }
 
+export function StatusMessage({
+  tone,
+  children,
+}: {
+  tone: "success" | "error";
+  children: ReactNode;
+}) {
+  if (tone === "error") return <InlineMessage>{children}</InlineMessage>;
+  return (
+    <div
+      role="status"
+      className="flex items-start gap-2 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
+    >
+      <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+      {children}
+    </div>
+  );
+}
+
 export function getErrorMessage(error: unknown) {
   if (error instanceof ApiError) {
     const data = error.data as { message?: unknown } | null;
@@ -91,6 +110,7 @@ export function getErrorMessage(error: unknown) {
   return "No fue posible completar la operación. Verifica tu conexión e inténtalo de nuevo.";
 }
 
+// One catalog shared by receipt condition and incident type, so both lists match.
 export const incidentTypeLabels = {
   missing: "Faltante",
   damaged: "Dañado",
@@ -102,10 +122,7 @@ export const incidentTypeLabels = {
 
 export const conditionLabels: Record<string, string> = {
   good: "Buen estado",
-  damaged: "Dañado",
-  expired: "Caducado",
-  incorrect: "Incorrecto",
-  not_arrived: "No llegó",
+  ...incidentTypeLabels,
 };
 
 export const incidentStatusLabels: Record<string, string> = {

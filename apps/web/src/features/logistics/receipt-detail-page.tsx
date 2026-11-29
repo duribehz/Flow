@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "@tanstack/react-router";
-import { AlertTriangle, ArrowLeft, CheckCircle2, Loader2, Save, X } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Loader2, Save, X } from "lucide-react";
 
 import { useGetIncidents, usePostIncidents } from "@/api/generated/incidents/incidents";
 import type { IncidentType, ReceiptItem, UpdateReceiptItemCondition } from "@/api/generated/models";
@@ -11,6 +11,7 @@ import {
   usePostReceiptsReceiptIdComplete,
 } from "@/api/generated/receipts/receipts";
 import { ApiError } from "@/api/http-client";
+import { BackButton } from "@/components/operational/back-button";
 import { PageFrame, PageHeader } from "@/components/operational/page-header";
 import { StatusBadge } from "@/components/operational/status-badge";
 import { Button } from "@/components/ui/button";
@@ -31,6 +32,7 @@ import {
   incidentTypeLabels,
   InlineMessage,
   LoadingState,
+  StatusMessage,
 } from "./logistics-ui";
 
 export function ReceiptDetailPage() {
@@ -43,8 +45,8 @@ export function ReceiptDetailPage() {
   const receipt = receiptQuery.data?.status === 200 ? receiptQuery.data.data.data : undefined;
   const incidents = incidentsQuery.data?.status === 200 ? incidentsQuery.data.data.data : [];
   const [notes, setNotes] = useState("");
-  const [notesFeedback, setNotesFeedback] = useState<string>();
-  const [actionError, setActionError] = useState<string>();
+  const [notesFeedback, setNotesFeedback] = useState<{ tone: "success" | "error"; text: string }>();
+  const [completeError, setCompleteError] = useState<string>();
   const [incidentDraft, setIncidentDraft] = useState<IncidentDraft>();
 
   useEffect(() => setNotes(receipt?.notes ?? ""), [receipt?.notes]);
@@ -55,23 +57,23 @@ export function ReceiptDetailPage() {
     try {
       await updateNotes.trigger({ notes: notes.trim() || null });
       await receiptQuery.mutate();
-      setNotesFeedback("Notas guardadas.");
+      setNotesFeedback({ tone: "success", text: "Notas guardadas." });
     } catch (error) {
-      setNotesFeedback(getErrorMessage(error));
+      setNotesFeedback({ tone: "error", text: getErrorMessage(error) });
     }
   }
 
   async function handleComplete() {
     if (!receipt?.items.every((item) => item.checkedAt)) {
-      setActionError("Guarda la revisión de todas las líneas antes de completar la recepción.");
+      setCompleteError("Guarda la revisión de todas las líneas antes de completar la recepción.");
       return;
     }
-    setActionError(undefined);
+    setCompleteError(undefined);
     try {
       await complete.trigger();
       await receiptQuery.mutate();
     } catch (error) {
-      setActionError(getErrorMessage(error));
+      setCompleteError(getErrorMessage(error));
     }
   }
 
@@ -81,9 +83,7 @@ export function ReceiptDetailPage() {
 
   return (
     <PageFrame>
-      <Button variant="ghost" className="w-fit" onClick={() => void navigate({ to: "/receipts" })}>
-        <ArrowLeft /> Volver a recepciones
-      </Button>
+      <BackButton onClick={() => void navigate({ to: "/receipts" })} />
       {isLoading && <LoadingState label="Cargando recepción…" />}
       {!isLoading && error && (
         <ErrorState
@@ -95,12 +95,10 @@ export function ReceiptDetailPage() {
       {!isLoading && !error && receipt && (
         <>
           <PageHeader
-            eyebrow={receipt.receiptNumber}
-            title={receipt.branch.name}
-            description={`Fecha operativa ${formatDate(receipt.businessDate)} · ${receipt.items.length} líneas por revisar`}
+            title={receipt.receiptNumber}
+            description={`${receipt.branch.name} · Fecha operativa ${formatDate(receipt.businessDate)} · ${receipt.items.length} líneas por revisar`}
             actions={<StatusBadge status={receipt.status} />}
           />
-          {actionError && <InlineMessage>{actionError}</InlineMessage>}
 
           <Card>
             <CardHeader>
@@ -124,15 +122,13 @@ export function ReceiptDetailPage() {
                   {editable && (
                     <Button type="submit" variant="default" disabled={updateNotes.isMutating}>
                       {updateNotes.isMutating ? <Loader2 className="animate-spin" /> : <Save />}{" "}
-                      Guardar notas
+                      {updateNotes.isMutating ? "Guardando…" : "Guardar notas"}
                     </Button>
                   )}
-                  {notesFeedback && (
-                    <span role="status" className="text-sm text-muted-foreground">
-                      {notesFeedback}
-                    </span>
-                  )}
                 </div>
+                {notesFeedback && (
+                  <StatusMessage tone={notesFeedback.tone}>{notesFeedback.text}</StatusMessage>
+                )}
               </form>
             </CardContent>
           </Card>
@@ -143,7 +139,7 @@ export function ReceiptDetailPage() {
                 Revisión de artículos
               </h2>
               <p className="text-sm text-muted-foreground">
-                Las cantidades admiten hasta dos decimales.
+                Las cantidades admiten hasta tres decimales.
               </p>
             </div>
             {receipt.items.map((item) => (
@@ -199,18 +195,21 @@ export function ReceiptDetailPage() {
 
           {editable && (
             <Card className="border-emerald-200 bg-emerald-50/40">
-              <CardContent className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-                <div>
-                  <h2 className="font-semibold">Finalizar recepción</h2>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    Al completar, las cantidades recibidas en buen estado se incorporarán al
-                    inventario.
-                  </p>
+              <CardContent className="space-y-4">
+                <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+                  <div>
+                    <h2 className="font-semibold">Finalizar recepción</h2>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      Al completar, las cantidades recibidas en buen estado se incorporarán al
+                      inventario.
+                    </p>
+                  </div>
+                  <Button onClick={() => void handleComplete()} disabled={complete.isMutating}>
+                    {complete.isMutating ? <Loader2 className="animate-spin" /> : <CheckCircle2 />}{" "}
+                    {complete.isMutating ? "Completando…" : "Completar recepción"}
+                  </Button>
                 </div>
-                <Button onClick={() => void handleComplete()} disabled={complete.isMutating}>
-                  {complete.isMutating ? <Loader2 className="animate-spin" /> : <CheckCircle2 />}{" "}
-                  Completar recepción
-                </Button>
+                {completeError && <InlineMessage>{completeError}</InlineMessage>}
               </CardContent>
             </Card>
           )}
@@ -244,7 +243,7 @@ function ReceiptItemEditor({
   const updateItem = usePatchReceiptsReceiptIdItemsItemId<ApiError>(receiptId, item.id);
   const [received, setReceived] = useState(storedQuantityToInput(item.receivedQuantity));
   const [condition, setCondition] = useState<UpdateReceiptItemCondition>(item.condition);
-  const [feedback, setFeedback] = useState<string>();
+  const [feedback, setFeedback] = useState<{ tone: "success" | "error"; text: string }>();
 
   useEffect(() => {
     setReceived(storedQuantityToInput(item.receivedQuantity));
@@ -254,17 +253,17 @@ function ReceiptItemEditor({
   async function saveLine() {
     const receivedQuantity = parseStoredQuantity(received);
     if (receivedQuantity == null) {
-      setFeedback("Usa una cantidad válida con máximo dos decimales.");
+      setFeedback({ tone: "error", text: "Usa una cantidad válida con máximo tres decimales." });
       return false;
     }
     setFeedback(undefined);
     try {
       await updateItem.trigger({ receivedQuantity, condition });
       await onSaved();
-      setFeedback("Línea guardada.");
+      setFeedback({ tone: "success", text: "Línea guardada." });
       return true;
     } catch (error) {
-      setFeedback(getErrorMessage(error));
+      setFeedback({ tone: "error", text: getErrorMessage(error) });
       return false;
     }
   }
@@ -275,13 +274,15 @@ function ReceiptItemEditor({
   }
 
   async function handleReport() {
-    const receivedQuantity = parseStoredQuantity(received);
-    if (receivedQuantity == null || !(await saveLine())) return;
+    if (!(await saveLine())) return;
     onReport({
       itemId: item.id,
       itemName: item.supply.name,
+      condition: condition as IncidentType,
     });
   }
+
+  const hasIncident = condition !== "good";
 
   return (
     <Card className={item.checkedAt ? "border-emerald-200" : undefined}>
@@ -305,7 +306,7 @@ function ReceiptItemEditor({
             label="Recibido"
             value={received}
             onChange={setReceived}
-            disabled={!editable || condition === "not_arrived"}
+            disabled={!editable}
           />
           <div>
             <label className="text-sm font-medium" htmlFor={`condition-${item.id}`}>
@@ -317,11 +318,7 @@ function ReceiptItemEditor({
                 className={`${fieldClassName} h-9 flex-1`}
                 value={condition}
                 disabled={!editable}
-                onChange={(event) => {
-                  const nextCondition = event.target.value as UpdateReceiptItemCondition;
-                  setCondition(nextCondition);
-                  if (nextCondition === "not_arrived") setReceived("0");
-                }}
+                onChange={(event) => setCondition(event.target.value as UpdateReceiptItemCondition)}
               >
                 {Object.entries(conditionLabels).map(([value, label]) => (
                   <option key={value} value={value}>
@@ -333,26 +330,24 @@ function ReceiptItemEditor({
                 <Button
                   type="button"
                   variant="default"
-                  disabled={updateItem.isMutating}
+                  disabled={!hasIncident || updateItem.isMutating}
                   onClick={() => void handleReport()}
                 >
-                  <AlertTriangle /> Incidencia
+                  <AlertTriangle /> Crear incidencia
                 </Button>
               )}
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
+          <div className="flex flex-col gap-3 sm:col-span-2">
             {editable && (
-              <Button type="submit" variant="default" disabled={updateItem.isMutating}>
-                {updateItem.isMutating ? <Loader2 className="animate-spin" /> : <Save />} Guardar
-                línea
-              </Button>
+              <div>
+                <Button type="submit" variant="default" disabled={updateItem.isMutating}>
+                  {updateItem.isMutating ? <Loader2 className="animate-spin" /> : <Save />}{" "}
+                  {updateItem.isMutating ? "Guardando…" : "Guardar línea"}
+                </Button>
+              </div>
             )}
-            {feedback && (
-              <span role="status" className="text-sm text-muted-foreground">
-                {feedback}
-              </span>
-            )}
+            {feedback && <StatusMessage tone={feedback.tone}>{feedback.text}</StatusMessage>}
           </div>
         </form>
       </CardContent>
@@ -363,9 +358,8 @@ function ReceiptItemEditor({
 type IncidentDraft = {
   itemId: string;
   itemName: string;
+  condition: IncidentType;
 };
-
-const incidentTypes = Object.keys(incidentTypeLabels) as IncidentType[];
 
 function IncidentDialog({
   receiptId,
@@ -380,7 +374,6 @@ function IncidentDialog({
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const createIncident = usePostIncidents<ApiError>();
-  const [type, setType] = useState<IncidentType | "">("");
   const [description, setDescription] = useState("");
   const [error, setError] = useState<string>();
 
@@ -390,13 +383,13 @@ function IncidentDialog({
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
-    if (!type || !description.trim()) return;
+    if (!description.trim()) return;
     setError(undefined);
     try {
       await createIncident.trigger({
         receiptId,
         receiptItemId: draft.itemId,
-        type,
+        type: draft.condition,
         description: description.trim(),
       });
       await onCreated();
@@ -419,9 +412,11 @@ function IncidentDialog({
       <div className="flex items-start justify-between border-b px-6 py-5">
         <div>
           <h2 id="incident-dialog-title" className="flex items-center gap-2 text-xl font-semibold">
-            <AlertTriangle className="size-5" /> Registrar incidencia
+            <AlertTriangle className="size-5" /> Crear incidencia
           </h2>
-          <p className="mt-1 text-sm text-muted-foreground">{draft.itemName}</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {draft.itemName} · {incidentTypeLabels[draft.condition]}
+          </p>
         </div>
         <Button
           type="button"
@@ -435,24 +430,6 @@ function IncidentDialog({
         </Button>
       </div>
       <form className="space-y-5 p-6" onSubmit={handleSubmit}>
-        <div>
-          <label className="mb-2 block text-sm font-medium" htmlFor="incident-type">
-            Tipo de incidencia
-          </label>
-          <select
-            id="incident-type"
-            value={type}
-            onChange={(event) => setType(event.currentTarget.value as IncidentType | "")}
-            className={`${fieldClassName} h-11 w-full px-3`}
-          >
-            <option value="">Selecciona un tipo</option>
-            {incidentTypes.map((incidentType) => (
-              <option key={incidentType} value={incidentType}>
-                {incidentTypeLabels[incidentType]}
-              </option>
-            ))}
-          </select>
-        </div>
         <label className="block text-sm font-medium" htmlFor="incident-description">
           Descripción
         </label>
@@ -475,12 +452,9 @@ function IncidentDialog({
           >
             Cancelar
           </Button>
-          <Button
-            type="submit"
-            disabled={createIncident.isMutating || !type || !description.trim()}
-          >
+          <Button type="submit" disabled={createIncident.isMutating || !description.trim()}>
             {createIncident.isMutating && <Loader2 className="animate-spin" />}
-            Registrar incidencia
+            {createIncident.isMutating ? "Creando…" : "Confirmar incidencia"}
           </Button>
         </div>
       </form>
@@ -510,7 +484,7 @@ function QuantityInput({
         disabled={disabled}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        placeholder="0.00"
+        placeholder="0.000"
       />
     </label>
   );

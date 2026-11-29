@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pencil, Plus, RefreshCw, RotateCcw, Trash2, UsersRound } from "lucide-react";
+import { Pencil, Plus, RefreshCw, RotateCcw, Trash2, UsersRound, X } from "lucide-react";
 
 import type { User } from "@/api/generated/models";
 import { deleteUsersUserId, patchUsersUserId, useGetUsers } from "@/api/generated/users/users";
@@ -30,9 +30,13 @@ export function UsersPage() {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<User>();
   const [actionError, setActionError] = useState("");
+  const [pendingUserId, setPendingUserId] = useState<string>();
   const usersQuery = useGetUsers<ApiError>();
   const branchesQuery = useGetBranches<ApiError>();
-  const users = usersQuery.data?.status === 200 ? usersQuery.data.data.data : [];
+  const allUsers = usersQuery.data?.status === 200 ? usersQuery.data.data.data : [];
+  const users = allUsers.filter((user) => user.active);
+  const inactiveUsers = allUsers.filter((user) => !user.active);
+  const [isInactiveOpen, setIsInactiveOpen] = useState(false);
   const branches = branchesQuery.data?.data.data ?? [];
   const isLoading = usersQuery.isLoading || branchesQuery.isLoading;
   const error = usersQuery.error ?? branchesQuery.error;
@@ -43,6 +47,7 @@ export function UsersPage() {
       : `¿Reactivar a ${user.userName}?`;
     if (!window.confirm(message)) return;
     setActionError("");
+    setPendingUserId(user.id);
     try {
       if (user.active) {
         await deleteUsersUserId(user.id);
@@ -56,6 +61,8 @@ export function UsersPage() {
           ? "No puedes desactivar tu propio usuario."
           : "No pudimos actualizar el usuario. Inténtalo de nuevo.",
       );
+    } finally {
+      setPendingUserId(undefined);
     }
   }
 
@@ -63,13 +70,17 @@ export function UsersPage() {
     <>
       <PageFrame>
         <PageHeader
-          eyebrow="Administración"
           title="Usuarios"
           description="Administra las cuentas y los permisos de acceso de tu equipo."
           actions={
-            <Button onClick={() => setIsCreateOpen(true)}>
-              <Plus /> Crear usuario
-            </Button>
+            <>
+              <Button variant="outline" onClick={() => setIsInactiveOpen(true)}>
+                Ver usuarios desactivados ({inactiveUsers.length})
+              </Button>
+              <Button onClick={() => setIsCreateOpen(true)}>
+                <Plus /> Crear usuario
+              </Button>
+            </>
           }
         />
 
@@ -87,7 +98,7 @@ export function UsersPage() {
             </Button>
           </Card>
         )}
-        {!isLoading && !error && users.length === 0 && (
+        {!isLoading && !error && users.length === 0 && allUsers.length === 0 && (
           <Card className="p-8">
             <Empty>
               <EmptyHeader>
@@ -114,7 +125,6 @@ export function UsersPage() {
                     <TableHead>USUARIO</TableHead>
                     <TableHead>ROL</TableHead>
                     <TableHead className="hidden md:table-cell">SUCURSAL</TableHead>
-                    <TableHead>ESTADO</TableHead>
                     <TableHead className="text-right">ACCIONES</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -125,17 +135,6 @@ export function UsersPage() {
                       <TableCell>{roleLabel(user.role)}</TableCell>
                       <TableCell className="hidden md:table-cell">
                         {user.branch?.name ?? "Todas las sucursales"}
-                      </TableCell>
-                      <TableCell>
-                        <span
-                          className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${
-                            user.active
-                              ? "bg-emerald-50 text-emerald-700"
-                              : "bg-muted text-muted-foreground"
-                          }`}
-                        >
-                          {user.active ? "Activo" : "Inactivo"}
-                        </span>
                       </TableCell>
                       <TableCell className="text-right">
                         {user.role === "super_admin" ? (
@@ -149,23 +148,15 @@ export function UsersPage() {
                             >
                               <Pencil /> Editar
                             </Button>
-                            {user.active ? (
-                              <Button
-                                size="sm"
-                                className="bg-red-600 text-white hover:bg-red-700"
-                                onClick={() => void toggleActive(user)}
-                              >
-                                <Trash2 /> Desactivar
-                              </Button>
-                            ) : (
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => void toggleActive(user)}
-                              >
-                                <RotateCcw /> Reactivar
-                              </Button>
-                            )}
+                            <Button
+                              size="sm"
+                              className="bg-red-600 text-white hover:bg-red-700"
+                              disabled={pendingUserId === user.id}
+                              onClick={() => void toggleActive(user)}
+                            >
+                              <Trash2 />
+                              {pendingUserId === user.id ? "Desactivando…" : "Desactivar"}
+                            </Button>
                           </div>
                         )}
                       </TableCell>
@@ -177,6 +168,15 @@ export function UsersPage() {
           </Card>
         )}
       </PageFrame>
+
+      {isInactiveOpen && (
+        <InactiveUsersDialog
+          users={inactiveUsers}
+          pendingUserId={pendingUserId}
+          onReactivate={(user) => void toggleActive(user)}
+          onClose={() => setIsInactiveOpen(false)}
+        />
+      )}
 
       {editingUser && (
         <EditUserDialog
@@ -195,6 +195,67 @@ export function UsersPage() {
         />
       )}
     </>
+  );
+}
+
+function InactiveUsersDialog({
+  users,
+  pendingUserId,
+  onReactivate,
+  onClose,
+}: {
+  users: User[];
+  pendingUserId?: string;
+  onReactivate: (user: User) => void;
+  onClose: () => void;
+}) {
+  return (
+    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-foreground/35 p-4">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="inactive-users-title"
+        className="w-full max-w-lg rounded-xl bg-background shadow-xl ring-1 ring-foreground/10"
+      >
+        <div className="flex items-start justify-between border-b px-6 py-5">
+          <div>
+            <h2 id="inactive-users-title" className="text-xl font-semibold">
+              Usuarios desactivados
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Reactívalos para que vuelvan a iniciar sesión.
+            </p>
+          </div>
+          <Button variant="ghost" size="icon" aria-label="Cerrar" onClick={onClose}>
+            <X />
+          </Button>
+        </div>
+        <div className="max-h-[60vh] space-y-2 overflow-y-auto p-6">
+          {users.length === 0 && (
+            <p className="text-sm text-muted-foreground">No hay usuarios desactivados.</p>
+          )}
+          {users.map((user) => (
+            <div
+              key={user.id}
+              className="flex items-center justify-between gap-3 rounded-lg border p-3"
+            >
+              <div>
+                <p className="font-medium">{user.userName}</p>
+                <p className="text-xs text-muted-foreground">{roleLabel(user.role)}</p>
+              </div>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={pendingUserId === user.id}
+                onClick={() => onReactivate(user)}
+              >
+                <RotateCcw /> {pendingUserId === user.id ? "Activando…" : "Activar"}
+              </Button>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
   );
 }
 

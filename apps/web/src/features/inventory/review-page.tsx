@@ -9,6 +9,7 @@ import {
 } from "@/api/generated/inventory/inventory";
 import { ApiError } from "@/api/http-client";
 import { PageFrame, PageHeader } from "@/components/operational/page-header";
+import { BackButton } from "@/components/operational/back-button";
 import { StatusBadge } from "@/components/operational/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -30,15 +31,10 @@ export function InventoryReviewPage() {
 
   return (
     <PageFrame>
+      <BackButton onClick={() => void navigate({ to: "/inventory" })} />
       <PageHeader
-        eyebrow="Almacén"
         title="Existencias por revisar"
         description="Existencias enviadas por las sucursales, ordenados por la respuesta del servicio."
-        actions={
-          <Button variant="outline" onClick={() => void navigate({ to: "/inventory" })}>
-            Volver a existencias
-          </Button>
-        }
       />
 
       <div className="flex justify-end">

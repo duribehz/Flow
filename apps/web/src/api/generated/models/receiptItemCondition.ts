@@ -10,8 +10,10 @@ export type ReceiptItemCondition = (typeof ReceiptItemCondition)[keyof typeof Re
 
 export const ReceiptItemCondition = {
   good: "good",
+  missing: "missing",
   damaged: "damaged",
+  excess: "excess",
   expired: "expired",
   incorrect: "incorrect",
-  not_arrived: "not_arrived",
+  other: "other",
 } as const;

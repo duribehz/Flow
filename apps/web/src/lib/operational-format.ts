@@ -1,6 +1,6 @@
 const quantityFormatter = new Intl.NumberFormat("es-MX", {
   minimumFractionDigits: 0,
-  maximumFractionDigits: 2,
+  maximumFractionDigits: 3,
 });
 
 const moneyFormatter = new Intl.NumberFormat("es-MX", {
@@ -23,19 +23,19 @@ const dateTimeFormatter = new Intl.DateTimeFormat("es-MX", {
 });
 
 export function formatStoredQuantity(quantity: number | null | undefined) {
-  return quantity == null ? "No contado" : quantityFormatter.format(quantity / 100);
+  return quantity == null ? "No contado" : quantityFormatter.format(quantity / 1000);
 }
 
 export function storedQuantityToInput(quantity: number | null | undefined) {
-  return quantity == null ? "" : String(quantity / 100);
+  return quantity == null ? "" : String(quantity / 1000);
 }
 
 export function parseStoredQuantity(value: string) {
   const normalized = value.trim().replace(",", ".");
-  if (!/^\d+(?:\.\d{1,2})?$/.test(normalized)) return null;
+  if (!/^\d+(?:\.\d{1,3})?$/.test(normalized)) return null;
 
   const [integerPart, fractionPart = ""] = normalized.split(".");
-  const quantity = Number(integerPart) * 100 + Number(fractionPart.padEnd(2, "0"));
+  const quantity = Number(integerPart) * 1000 + Number(fractionPart.padEnd(3, "0"));
   return Number.isSafeInteger(quantity) ? quantity : null;
 }
 

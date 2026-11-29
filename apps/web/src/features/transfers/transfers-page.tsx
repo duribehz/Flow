@@ -62,7 +62,6 @@ export function TransfersPage() {
   return (
     <PageFrame>
       <PageHeader
-        eyebrow="Operación"
         title="Transferencias"
         description="Envía artículos a otra sucursal o acepta las transferencias que llegaron a la tuya."
         actions={
@@ -483,7 +482,7 @@ function CreateTransferDialog({
             <Input
               type="number"
               min="0.01"
-              step="0.01"
+              step="0.001"
               inputMode="decimal"
               aria-label="Cantidad a transferir"
               placeholder="Cantidad"
