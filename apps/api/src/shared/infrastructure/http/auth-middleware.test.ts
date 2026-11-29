@@ -22,6 +22,7 @@ function appForRole(role: "manager" | "admin" | "super_admin") {
   app.get("/v1/inventory/supplies", (context) => context.text("inventory-supplies"));
   app.get("/v1/inventory-counts", (context) => context.text("counts"));
   app.get("/v1/supplies", (context) => context.text("catalog"));
+  app.post("/v1/supplies", (context) => context.text("created"));
   app.get("/v1/orders", (context) => context.text("orders"));
   app.get("/v1/users", (context) => context.text("users"));
   return app;
@@ -38,9 +39,16 @@ describe("role authorization", () => {
 
     expect(inventory.status).toBe(200);
     expect(inventorySupplies.status).toBe(200);
-    expect(catalog.status).toBe(403);
+    expect(catalog.status).toBe(200);
     expect(orders.status).toBe(403);
     expect(reviewQueue.status).toBe(403);
+  });
+
+  test("lets managers read but not create the article catalog", async () => {
+    const app = appForRole("manager");
+    const create = await app.request("/v1/supplies", { method: "POST" });
+
+    expect(create.status).toBe(403);
   });
 
   test("allows administrators everywhere except user administration", async () => {
