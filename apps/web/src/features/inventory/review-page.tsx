@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import { ClipboardCheck, Loader2, RefreshCw } from "lucide-react";
+import { ClipboardCheck, Loader2 } from "lucide-react";
 
 import { useGetBranches } from "@/api/generated/branches/branches";
 import {
@@ -9,7 +9,6 @@ import {
 } from "@/api/generated/inventory/inventory";
 import { ApiError } from "@/api/http-client";
 import { PageFrame, PageHeader } from "@/components/operational/page-header";
-import { BackButton } from "@/components/operational/back-button";
 import { StatusBadge } from "@/components/operational/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -31,23 +30,10 @@ export function InventoryReviewPage() {
 
   return (
     <PageFrame>
-      <BackButton onClick={() => void navigate({ to: "/inventory" })} />
       <PageHeader
         title="Existencias por revisar"
         description="Existencias enviadas por las sucursales, ordenados por la respuesta del servicio."
       />
-
-      <div className="flex justify-end">
-        <Button
-          variant="ghost"
-          disabled={isLoading}
-          onClick={() =>
-            void Promise.all([countsQuery.mutate(), branchesQuery.mutate(), daysQuery.mutate()])
-          }
-        >
-          <RefreshCw className={isLoading ? "animate-spin" : ""} /> Actualizar bandeja
-        </Button>
-      </div>
 
       {isLoading && (
         <Card className="min-h-52 items-center justify-center text-muted-foreground">
