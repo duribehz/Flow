@@ -5,7 +5,7 @@ import {
   ChartNoAxesCombined,
   CircleHelp,
   ClipboardCheck,
-  LayoutGrid,
+  Tag,
   Inbox,
   LogOut,
   Menu,
@@ -64,7 +64,7 @@ const navigationGroups: Array<{ label: string; items: NavigationItem[] }> = [
     items: [
       { label: "Artículos", path: "/articles", icon: Package },
       { label: "Propósitos de uso", path: "/usage-purposes", icon: Target },
-      { label: "Categorías", path: "/categories", icon: LayoutGrid },
+      { label: "Categorías", path: "/categories", icon: Tag },
       { label: "Proveedores", path: "/suppliers", icon: Truck },
       { label: "Sucursales", path: "/branches", icon: Store },
       { label: "Usuarios", path: "/users", icon: UsersRound },

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Plus, RefreshCw, LayoutGrid } from "lucide-react";
+import { Plus, RefreshCw, Tag } from "lucide-react";
 
 import { useGetCategories } from "@/api/generated/categories/categories";
 import { useGetSupplies } from "@/api/generated/supplies/supplies";
@@ -89,7 +89,7 @@ export function CategoriesPage() {
                     <Empty>
                       <EmptyHeader>
                         <EmptyMedia variant="icon">
-                          <LayoutGrid />
+                          <Tag />
                         </EmptyMedia>
                         <EmptyTitle>No hay categorías</EmptyTitle>
                         <EmptyDescription>
