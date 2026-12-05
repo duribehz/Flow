@@ -8,7 +8,7 @@ import {
   DeleteRowCell,
   useCanDeleteOperations,
 } from "@/components/operational/delete-row-button";
-import { RowChevron, RowChevronHead, TableCard } from "@/components/operational/data-table";
+import { TableCard } from "@/components/operational/data-table";
 import { PageFrame, PageHeader } from "@/components/operational/page-header";
 import { StatusBadge } from "@/components/operational/status-badge";
 import {
@@ -55,7 +55,6 @@ export function IncidentsPage() {
                 <TableHead className="hidden sm:table-cell">Reportada</TableHead>
                 <TableHead>Estado</TableHead>
                 {canDelete && <DeleteColumnHead />}
-                <RowChevronHead />
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -99,7 +98,6 @@ export function IncidentsPage() {
                       }}
                     />
                   )}
-                  <RowChevron />
                 </TableRow>
               ))}
             </TableBody>

@@ -13,7 +13,7 @@ import {
   DeleteRowCell,
   useCanDeleteOperations,
 } from "@/components/operational/delete-row-button";
-import { RowChevron, RowChevronHead, TableCard } from "@/components/operational/data-table";
+import { TableCard } from "@/components/operational/data-table";
 import { PageFrame, PageHeader } from "@/components/operational/page-header";
 import { StatusBadge } from "@/components/operational/status-badge";
 import { Button } from "@/components/ui/button";
@@ -129,7 +129,6 @@ export function OrdersPage() {
                   <TableHead>Actualizado</TableHead>
                   <TableHead>Etapa</TableHead>
                   {canDelete && <DeleteColumnHead />}
-                  <RowChevronHead />
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -168,7 +167,6 @@ export function OrdersPage() {
                         }}
                       />
                     )}
-                    <RowChevron />
                   </TableRow>
                 ))}
               </TableBody>

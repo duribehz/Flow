@@ -17,12 +17,7 @@ import {
   DeleteRowCell,
   useCanDeleteOperations,
 } from "@/components/operational/delete-row-button";
-import {
-  RowChevron,
-  RowChevronHead,
-  TableCard,
-  TableToolbar,
-} from "@/components/operational/data-table";
+import { TableCard, TableToolbar } from "@/components/operational/data-table";
 import { PageFrame, PageHeader } from "@/components/operational/page-header";
 import { StatusBadge } from "@/components/operational/status-badge";
 import { Button } from "@/components/ui/button";
@@ -193,14 +188,13 @@ export function InventoryPage() {
                 <TableHead className="hidden sm:table-cell">Día</TableHead>
                 <TableHead>Existencias</TableHead>
                 {canDelete && <DeleteColumnHead />}
-                <RowChevronHead />
               </TableRow>
             </TableHeader>
             <TableBody>
               {isLoading && (
                 <TableRow>
                   <TableCell
-                    colSpan={canDelete ? 6 : 5}
+                    colSpan={canDelete ? 5 : 4}
                     className="h-40 text-center text-muted-foreground"
                   >
                     <Loader2 className="mx-auto mb-2 animate-spin" /> Cargando actividad...
@@ -209,7 +203,7 @@ export function InventoryPage() {
               )}
               {!isLoading && loadError && (
                 <TableRow>
-                  <TableCell colSpan={canDelete ? 6 : 5} className="h-40 text-center">
+                  <TableCell colSpan={canDelete ? 5 : 4} className="h-40 text-center">
                     <p className="font-medium">No pudimos cargar las existencias</p>
                     <p className="mt-1 text-sm text-muted-foreground">
                       {getApiErrorMessage(
@@ -224,7 +218,7 @@ export function InventoryPage() {
               {!isLoading && !loadError && days.length === 0 && (
                 <TableRow>
                   <TableCell
-                    colSpan={canDelete ? 6 : 5}
+                    colSpan={canDelete ? 5 : 4}
                     className="h-44 text-center text-muted-foreground"
                   >
                     <CalendarDays className="mx-auto mb-3 size-7" />
@@ -286,7 +280,6 @@ export function InventoryPage() {
                           }}
                         />
                       )}
-                      {count ? <RowChevron /> : <TableCell />}
                     </TableRow>
                   );
                 })}

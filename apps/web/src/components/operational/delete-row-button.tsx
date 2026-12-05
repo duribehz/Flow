@@ -73,7 +73,7 @@ export function DeleteRowCell({
         size="icon-sm"
         aria-label={label}
         title="Borrar"
-        className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+        className="text-destructive hover:bg-destructive/10 hover:text-destructive"
         onClick={() => setIsOpen(true)}
       >
         <Trash2 />
