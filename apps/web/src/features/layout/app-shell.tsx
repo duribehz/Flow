@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type ComponentType } from "react";
 import { Link, Navigate, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
 import {
   ArrowLeftRight,
-  Box,
   Boxes,
   Building2,
   ChartNoAxesCombined,
@@ -192,9 +191,7 @@ export function AppShell() {
         </aside>
       ) : (
         <aside className="fixed inset-y-0 left-0 z-50 hidden w-16 flex-col items-center gap-2 border-r border-white/10 bg-[#08080a] py-4 lg:flex">
-          <div className="mb-2 flex size-9 items-center justify-center rounded-xl bg-white text-[#111113]">
-            <Box className="size-4" strokeWidth={2} />
-          </div>
+          <FlowLogo className="mb-2 size-9" />
           <nav aria-label="Navegación principal" className="flex flex-col items-center gap-1">
             {visibleItems.map((item) => {
               const Icon = item.icon;
@@ -337,9 +334,7 @@ function SidebarContent({
   return (
     <div className="flex h-full w-full flex-col border-r border-white/10 bg-[#08080a] text-neutral-400">
       <div className="flex h-[76px] items-center gap-3 px-5">
-        <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#111113]">
-          <Box className="size-5" strokeWidth={2} />
-        </div>
+        <FlowLogo className="size-9 shrink-0" />
         <div>
           <p className="text-lg leading-6 font-semibold tracking-tight text-white">Flow</p>
           <p className="mt-1 text-[10px] font-medium tracking-[0.2em] text-neutral-500 uppercase">
@@ -507,4 +502,15 @@ function hasRouteAccess(role: string, pathname: string) {
     );
   }
   return false;
+}
+
+function FlowLogo({ className }: { className?: string }) {
+  return (
+    <img
+      src="/favicon.svg"
+      alt=""
+      aria-hidden="true"
+      className={`rounded-xl ring-1 ring-white/15 ${className ?? ""}`}
+    />
+  );
 }
