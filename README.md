@@ -18,6 +18,14 @@ bun run dev:web
 
 Build the workspace with `bun run build`.
 
+Run the type, lint/format and test checks for both apps from the repository root:
+
+```sh
+bun run typecheck
+bun run check   # oxlint + oxfmt --check
+bun run test
+```
+
 Before using authentication against a database, apply migrations and create the first super admin:
 
 ```sh

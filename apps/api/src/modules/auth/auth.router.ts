@@ -1,4 +1,4 @@
-import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 
 import { AppError } from "@/shared/errors/app-error.js";
 import { errorSchema } from "@/shared/infrastructure/http/contracts.js";
