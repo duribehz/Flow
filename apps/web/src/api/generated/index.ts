@@ -1,3 +1,4 @@
+export * from "./analytics/analytics";
 export * from "./authentication/authentication";
 export * from "./branch-supply-settings/branch-supply-settings";
 export * from "./branches/branches";

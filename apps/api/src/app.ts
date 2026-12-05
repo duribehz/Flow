@@ -3,6 +3,7 @@ import { cors } from "hono/cors";
 
 import { branchSupplySettingsRouter } from "./modules/branch-supply-settings/branch-supply-settings.router.js";
 import { branchesRouter } from "./modules/branches/branches.router.js";
+import { analyticsRouter } from "./modules/analytics/analytics.router.js";
 import { categoriesRouter } from "./modules/categories/categories.router.js";
 import { expensesRouter } from "./modules/expenses/expenses.router.js";
 import { authRouter } from "./modules/auth/auth.router.js";
@@ -49,6 +50,7 @@ app.route("/v1/branches", branchesRouter);
 app.route("/v1/branches", branchSupplySettingsRouter);
 app.route("/v1/categories", categoriesRouter);
 app.route("/v1/expenses", expensesRouter);
+app.route("/v1/analytics", analyticsRouter);
 app.route("/v1/incidents", incidentsRouter);
 app.route("/v1", receiptsRouter);
 app.route("/v1/replenishments", replenishmentsRouter);

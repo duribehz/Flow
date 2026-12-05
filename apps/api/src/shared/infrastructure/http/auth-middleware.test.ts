@@ -27,6 +27,7 @@ function appForRole(role: "manager" | "admin" | "super_admin") {
   app.get("/v1/users", (context) => context.text("users"));
   app.get("/v1/expenses", (context) => context.text("expenses"));
   app.post("/v1/expenses", (context) => context.text("created"));
+  app.get("/v1/analytics/summary", (context) => context.text("summary"));
   app.delete("/v1/inventory-days/:dayId", (context) => context.text("deleted"));
   app.delete("/v1/receipts/:receiptId", (context) => context.text("deleted"));
   app.delete("/v1/transfers/:transferId", (context) => context.text("deleted"));
@@ -72,6 +73,14 @@ describe("role authorization", () => {
 
     expect(list.status).toBe(403);
     expect(create.status).toBe(403);
+  });
+
+  test("keeps managers out of analytics", async () => {
+    const response = await appForRole("manager").request(
+      "/v1/analytics/summary?from=2026-12-01&to=2026-12-31",
+    );
+
+    expect(response.status).toBe(403);
   });
 
   test("lets administrators delete operational records", async () => {
