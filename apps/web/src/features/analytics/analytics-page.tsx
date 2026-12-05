@@ -179,7 +179,7 @@ export function AnalyticsPage() {
         <div
           className={cn("space-y-4 transition-opacity", summaryQuery.isValidating && "opacity-60")}
         >
-          <SummaryCards summary={summary} />
+          <SupplySpendingCards summary={summary} />
           {summary.expensesTotal === 0 && summary.merchandiseTotal === 0 ? (
             <Card className="p-6">
               <Empty>
@@ -189,19 +189,20 @@ export function AnalyticsPage() {
                   </EmptyMedia>
                   <EmptyTitle>Sin movimientos en este periodo</EmptyTitle>
                   <EmptyDescription>
-                    No hay gastos registrados ni mercancía recibida entre {formatDate(summary.from)}{" "}
-                    y {formatDate(summary.to)}.
+                    No se recibieron insumos ni se registraron gastos entre{" "}
+                    {formatDate(summary.from)} y {formatDate(summary.to)}.
                   </EmptyDescription>
                 </EmptyHeader>
               </Empty>
             </Card>
           ) : (
             <>
+              <UsagePurposeCards summary={summary} />
               <div className="grid gap-4 lg:grid-cols-2">
-                <UsagePurposeCard summary={summary} />
                 <BranchCard summary={summary} />
+                <DailyCard summary={summary} />
               </div>
-              <DailyCard summary={summary} />
+              <OtherExpensesCard summary={summary} />
             </>
           )}
         </div>
@@ -210,90 +211,100 @@ export function AnalyticsPage() {
   );
 }
 
-function SummaryCards({ summary }: { summary: AnalyticsSummary }) {
-  const days = summary.byDay.length || 1;
-  const cards = [
-    {
-      label: "Total de gastos",
-      value: formatMoney(summary.expensesTotal),
-      detail: `${summary.expensesCount} ${summary.expensesCount === 1 ? "registro" : "registros"} en Gastos`,
-    },
-    {
-      label: "Mercancía recibida",
-      value: formatMoney(summary.merchandiseTotal),
-      detail: "Recepciones completadas a precio de compra",
-    },
-    {
-      label: "Gasto promedio por día",
-      value: formatMoney(Math.round(summary.expensesTotal / days)),
-      detail: `${days} ${days === 1 ? "día" : "días"} en el periodo`,
-    },
-  ];
-
+function StatCard({ label, value, detail }: { label: string; value: string; detail: string }) {
   return (
-    <div className="grid gap-4 sm:grid-cols-3">
-      {cards.map((card) => (
-        <Card key={card.label} className="gap-1 p-5">
-          <p className="text-sm text-muted-foreground">{card.label}</p>
-          <p className="text-2xl font-semibold tabular-nums">{card.value}</p>
-          <p className="text-xs text-muted-foreground">{card.detail}</p>
-        </Card>
-      ))}
-    </div>
-  );
-}
-
-function UsagePurposeCard({ summary }: { summary: AnalyticsSummary }) {
-  const max = Math.max(...summary.byUsagePurpose.map((row) => row.amount), 1);
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Gasto por propósito de uso</CardTitle>
-        <CardDescription>Mercancía recibida, según el propósito del pedido.</CardDescription>
-      </CardHeader>
-      <CardContent>
-        {summary.byUsagePurpose.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No se recibió mercancía en este periodo.</p>
-        ) : (
-          <ul className="space-y-4">
-            {summary.byUsagePurpose.map((row) => (
-              <li key={row.id ?? "none"}>
-                <div className="mb-1.5 flex items-baseline justify-between gap-3 text-sm">
-                  <span className="font-medium">{row.name}</span>
-                  <span className="tabular-nums">
-                    {formatMoney(row.amount)}
-                    <span className="ml-2 text-xs text-muted-foreground">
-                      {percent(row.amount, summary.merchandiseTotal)}
-                    </span>
-                  </span>
-                </div>
-                <Bar value={row.amount} max={max} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </CardContent>
+    <Card className="gap-1 p-5">
+      <p className="text-sm text-muted-foreground">{label}</p>
+      <p className="text-2xl font-semibold tabular-nums">{value}</p>
+      <p className="text-xs text-muted-foreground">{detail}</p>
     </Card>
   );
 }
 
+/** The main question: how much is spent on supplies. */
+function SupplySpendingCards({ summary }: { summary: AnalyticsSummary }) {
+  const days = summary.byDay.length || 1;
+
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      <StatCard
+        label="Gasto de insumos"
+        value={formatMoney(summary.merchandiseTotal)}
+        detail="Lo recibido de los pedidos, a precio de compra"
+      />
+      <StatCard
+        label="Gasto de insumos promedio por día"
+        value={formatMoney(Math.round(summary.merchandiseTotal / days))}
+        detail={`${days} ${days === 1 ? "día" : "días"} en el periodo`}
+      />
+    </div>
+  );
+}
+
+function UsagePurposeCards({ summary }: { summary: AnalyticsSummary }) {
+  return (
+    <section aria-labelledby="usage-purpose-title" className="space-y-2">
+      <h2 id="usage-purpose-title" className="text-base font-semibold">
+        Gasto de insumos por propósito de uso
+      </h2>
+      {summary.byUsagePurpose.length === 0 ? (
+        <Card className="p-5 text-sm text-muted-foreground">
+          No se recibieron insumos en este periodo.
+        </Card>
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {summary.byUsagePurpose.map((row) => (
+            <Card key={row.id ?? "none"} className="gap-2 p-5">
+              <p className="text-sm font-medium text-muted-foreground">{row.name}</p>
+              <p className="text-2xl font-semibold tabular-nums">{formatMoney(row.amount)}</p>
+              <div className="flex items-center gap-2">
+                <Bar value={row.amount} max={summary.merchandiseTotal} className="flex-1" />
+                <span className="text-xs text-muted-foreground tabular-nums">
+                  {percent(row.amount, summary.merchandiseTotal)}
+                </span>
+              </div>
+            </Card>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** Lowest priority: the one-off purchases from the Gastos module. */
+function OtherExpensesCard({ summary }: { summary: AnalyticsSummary }) {
+  return (
+    <section aria-labelledby="other-expenses-title" className="space-y-2">
+      <h2 id="other-expenses-title" className="text-base font-semibold">
+        Otros gastos
+      </h2>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <StatCard
+          label="Total de gastos"
+          value={formatMoney(summary.expensesTotal)}
+          detail={`${summary.expensesCount} ${summary.expensesCount === 1 ? "registro" : "registros"} en Gastos (muebles, reparaciones…)`}
+        />
+      </div>
+    </section>
+  );
+}
+
 function BranchCard({ summary }: { summary: AnalyticsSummary }) {
-  const max = Math.max(...summary.byBranch.map((row) => row.expenses + row.merchandise), 1);
+  const max = Math.max(...summary.byBranch.map((row) => row.merchandise), 1);
 
   return (
     <Card className="gap-0 overflow-hidden pb-0">
       <CardHeader className="pb-4">
         <CardTitle>Gasto por sucursal</CardTitle>
-        <CardDescription>Mercancía recibida y otros gastos de cada sucursal.</CardDescription>
+        <CardDescription>Gasto de insumos y otros gastos de cada sucursal.</CardDescription>
       </CardHeader>
       <Table>
         <TableHeader>
           <TableRow>
             <TableHead>Sucursal</TableHead>
-            <TableHead className="text-right">Mercancía</TableHead>
-            <TableHead className="text-right">Gastos</TableHead>
-            <TableHead className="text-right">Total</TableHead>
+            <TableHead className="text-right">Insumos</TableHead>
+            <TableHead className="hidden text-right sm:table-cell">Otros gastos</TableHead>
+            <TableHead className="hidden text-right sm:table-cell">Total</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -303,15 +314,15 @@ function BranchCard({ summary }: { summary: AnalyticsSummary }) {
               <TableRow key={row.id} className="hover:bg-transparent">
                 <TableCell className="font-medium">
                   {row.name}
-                  <Bar value={total} max={max} className="mt-1.5 max-w-40" />
+                  <Bar value={row.merchandise} max={max} className="mt-1.5 max-w-40" />
                 </TableCell>
                 <TableCell className="text-right tabular-nums">
                   {formatMoney(row.merchandise)}
                 </TableCell>
-                <TableCell className="text-right tabular-nums">
+                <TableCell className="hidden text-right tabular-nums sm:table-cell">
                   {formatMoney(row.expenses)}
                 </TableCell>
-                <TableCell className="text-right font-medium tabular-nums">
+                <TableCell className="hidden text-right font-medium tabular-nums sm:table-cell">
                   {formatMoney(total)}
                 </TableCell>
               </TableRow>
@@ -324,51 +335,38 @@ function BranchCard({ summary }: { summary: AnalyticsSummary }) {
 }
 
 function DailyCard({ summary }: { summary: AnalyticsSummary }) {
-  const max = Math.max(...summary.byDay.map((day) => day.expenses + day.merchandise), 1);
+  const max = Math.max(...summary.byDay.map((day) => day.merchandise), 1);
   const labelEvery = Math.ceil(summary.byDay.length / 10);
+  // Up to two months fit the card; longer ranges scroll sideways.
+  const minWidth = summary.byDay.length > 62 ? `${summary.byDay.length * 6}px` : undefined;
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Gasto por día</CardTitle>
-        <CardDescription className="flex flex-wrap gap-4">
-          <Legend className="bg-primary" label="Mercancía recibida" />
-          <Legend className="bg-primary/35" label="Otros gastos" />
-        </CardDescription>
+        <CardTitle>Gasto de insumos por día</CardTitle>
+        <CardDescription>Pasa el cursor sobre una barra para ver el monto.</CardDescription>
       </CardHeader>
       <CardContent>
         <div className="overflow-x-auto">
-          <div
-            className="flex h-48 items-end gap-1"
-            style={{ minWidth: `${summary.byDay.length * 14}px` }}
-          >
-            {summary.byDay.map((day) => {
-              const total = day.expenses + day.merchandise;
-              return (
-                <div
-                  key={day.date}
-                  title={`${formatDate(day.date)}\nMercancía: ${formatMoney(day.merchandise)}\nOtros gastos: ${formatMoney(day.expenses)}`}
-                  className="flex h-full min-w-2 flex-1 flex-col justify-end rounded-sm hover:bg-muted"
-                >
-                  {total > 0 && (
-                    <div
-                      className="flex flex-col overflow-hidden rounded-sm"
-                      style={{ height: `${Math.max((total / max) * 100, 2)}%` }}
-                    >
-                      <div className="bg-primary/35" style={{ flexGrow: day.expenses }} />
-                      <div className="bg-primary" style={{ flexGrow: day.merchandise }} />
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+          <div className="flex h-48 items-end gap-0.5" style={{ minWidth }}>
+            {summary.byDay.map((day) => (
+              <div
+                key={day.date}
+                title={`${formatDate(day.date)}: ${formatMoney(day.merchandise)}`}
+                className="flex h-full min-w-0.5 flex-1 flex-col justify-end rounded-sm hover:bg-muted"
+              >
+                {day.merchandise > 0 && (
+                  <div
+                    className="rounded-sm bg-primary"
+                    style={{ height: `${Math.max((day.merchandise / max) * 100, 2)}%` }}
+                  />
+                )}
+              </div>
+            ))}
           </div>
-          <div
-            className="mt-2 flex gap-1 text-[11px] text-muted-foreground"
-            style={{ minWidth: `${summary.byDay.length * 14}px` }}
-          >
+          <div className="mt-2 flex gap-0.5 text-[11px] text-muted-foreground" style={{ minWidth }}>
             {summary.byDay.map((day, index) => (
-              <span key={day.date} className="min-w-2 flex-1 text-center whitespace-nowrap">
+              <span key={day.date} className="min-w-0.5 flex-1 text-center whitespace-nowrap">
                 {index % labelEvery === 0 ? Number(day.date.slice(8)) : ""}
               </span>
             ))}
@@ -390,20 +388,11 @@ function Bar({ value, max, className }: { value: number; max: number; className?
   );
 }
 
-function Legend({ className, label }: { className: string; label: string }) {
-  return (
-    <span className="inline-flex items-center gap-1.5">
-      <span className={cn("size-2.5 rounded-sm", className)} />
-      {label}
-    </span>
-  );
-}
-
 function LoadingState() {
   return (
     <div className="space-y-4" aria-busy="true" aria-label="Cargando estadísticas">
-      <div className="grid gap-4 sm:grid-cols-3">
-        {[0, 1, 2].map((index) => (
+      <div className="grid gap-4 sm:grid-cols-2">
+        {[0, 1].map((index) => (
           <Card key={index} className="h-[106px] animate-pulse bg-muted/50" />
         ))}
       </div>
