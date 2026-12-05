@@ -22,14 +22,6 @@ import {
 
 import { useGetAuthMe, usePostAuthLogout } from "@/api/generated/authentication/authentication";
 import { ApiError } from "@/api/http-client";
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
 
 type NavigationItem = {
@@ -80,21 +72,6 @@ const navigationGroups: Array<{ label: string; items: NavigationItem[] }> = [
   },
 ];
 
-const routeLabels: Record<string, string> = {
-  inventory: "Existencias",
-  orders: "Pedidos",
-  receipts: "Recepciones",
-  transfers: "Transferencias",
-  incidents: "Incidencias",
-  analytics: "Analítica",
-  "usage-purposes": "Propósitos de uso",
-  articles: "Artículos",
-  categories: "Categorías",
-  suppliers: "Proveedores",
-  branches: "Sucursales",
-  users: "Usuarios",
-};
-
 export function AppShell() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
@@ -110,10 +87,6 @@ export function AppShell() {
     (currentUserQuery.data !== undefined && currentUserQuery.data.status !== 200);
   const [isNavigationOpen, setIsNavigationOpen] = useState(false);
   const [isSidebarVisible, setIsSidebarVisible] = useState(true);
-  const routeSegment = pathname.split("/").filter(Boolean)[0] ?? "inventory";
-  const currentLabel = pathname.startsWith("/inventory/review")
-    ? "Bandeja"
-    : (routeLabels[routeSegment] ?? "Flow");
 
   useEffect(() => {
     if (!isNavigationOpen) {
@@ -271,19 +244,7 @@ export function AppShell() {
             >
               <Menu className="size-5" />
             </Button>
-            <Breadcrumb>
-              <BreadcrumbList className="text-sm sm:text-base">
-                <BreadcrumbItem className="hidden sm:inline-flex">
-                  <BreadcrumbLink render={<Link to="/inventory" />}>Flow</BreadcrumbLink>
-                </BreadcrumbItem>
-                <BreadcrumbSeparator className="hidden sm:inline-flex" />
-                <BreadcrumbItem className="min-w-0">
-                  <BreadcrumbPage className="max-w-[160px] truncate font-semibold sm:max-w-none">
-                    {currentLabel}
-                  </BreadcrumbPage>
-                </BreadcrumbItem>
-              </BreadcrumbList>
-            </Breadcrumb>
+            <p className="text-sm text-muted-foreground sm:text-base">Flow</p>
           </div>
 
           <div className="flex shrink-0 items-center gap-1 sm:gap-2">
