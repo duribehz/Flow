@@ -4,6 +4,7 @@ import { Building2, Plus, RefreshCw } from "lucide-react";
 
 import { useGetBranches } from "@/api/generated/branches/branches";
 import { ApiError } from "@/api/http-client";
+import { PageFrame, PageHeader } from "@/components/operational/page-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
@@ -30,22 +31,16 @@ export function BranchesPage() {
 
   return (
     <>
-      <main className="mx-auto w-full max-w-[1088px] px-5 py-10 sm:px-8 sm:py-11">
-        <div className="mb-7 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight">Sucursales</h1>
-            <p className="mt-2 text-base text-muted-foreground">
-              Administra las sucursales donde opera la operación.
-            </p>
-          </div>
-          <Button
-            className="h-[50px] w-full gap-3 px-5 text-base sm:w-auto"
-            onClick={() => setIsCreateOpen(true)}
-          >
-            <Plus className="size-5" />
-            Agregar sucursal
-          </Button>
-        </div>
+      <PageFrame>
+        <PageHeader
+          title="Sucursales"
+          description="Administra las sucursales donde opera la operación."
+          actions={
+            <Button onClick={() => setIsCreateOpen(true)}>
+              <Plus /> Agregar sucursal
+            </Button>
+          }
+        />
 
         <Card className="gap-0 py-0 shadow-sm">
           <Table>
@@ -112,7 +107,7 @@ export function BranchesPage() {
             </TableBody>
           </Table>
         </Card>
-      </main>
+      </PageFrame>
 
       {isCreateOpen && (
         <CreateBranchDialog onClose={() => setIsCreateOpen(false)} onCreated={() => mutate()} />

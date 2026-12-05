@@ -20,6 +20,7 @@ import { useGetSuppliers } from "@/api/generated/suppliers/suppliers";
 import { useGetUnits } from "@/api/generated/units/units";
 import type { Supply } from "@/api/generated/models";
 import { ApiError } from "@/api/http-client";
+import { PageFrame, PageHeader } from "@/components/operational/page-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -106,22 +107,16 @@ export function ArticlesPage() {
 
   return (
     <>
-      <main className="mx-auto w-full max-w-[1088px] px-5 py-10 sm:px-8 sm:py-11">
-        <div className="mb-7 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight">Artículos</h1>
-            <p className="mt-2 text-base text-muted-foreground">
-              Administra los artículos disponibles para todas las sucursales.
-            </p>
-          </div>
-          <Button
-            className="h-[50px] w-full gap-3 px-5 text-base sm:w-auto"
-            onClick={() => setIsCreateOpen(true)}
-          >
-            <Plus className="size-5" />
-            Agregar artículo
-          </Button>
-        </div>
+      <PageFrame>
+        <PageHeader
+          title="Artículos"
+          description="Administra los artículos disponibles para todas las sucursales."
+          actions={
+            <Button onClick={() => setIsCreateOpen(true)}>
+              <Plus /> Agregar artículo
+            </Button>
+          }
+        />
 
         <Card className="gap-0 py-0 shadow-sm">
           <div className="flex flex-col gap-4 border-b p-5 sm:flex-row sm:flex-wrap sm:gap-5 sm:p-6">
@@ -284,7 +279,7 @@ export function ArticlesPage() {
             </TableBody>
           </Table>
         </Card>
-      </main>
+      </PageFrame>
 
       {(isCreateOpen || editingSupply) && (
         <CreateSupplyDialog

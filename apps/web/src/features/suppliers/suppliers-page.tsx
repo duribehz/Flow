@@ -3,6 +3,7 @@ import { Plus, RefreshCw, Truck } from "lucide-react";
 
 import { useGetSuppliers } from "@/api/generated/suppliers/suppliers";
 import { ApiError } from "@/api/http-client";
+import { PageFrame, PageHeader } from "@/components/operational/page-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
@@ -29,22 +30,16 @@ export function SuppliersPage() {
 
   return (
     <>
-      <main className="mx-auto w-full max-w-[1088px] px-5 py-10 sm:px-8 sm:py-11">
-        <div className="mb-7 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight">Proveedores</h1>
-            <p className="mt-2 text-base text-muted-foreground">
-              Administra los proveedores que abastecen a tus sucursales.
-            </p>
-          </div>
-          <Button
-            className="h-[50px] w-full gap-3 px-5 text-base sm:w-auto"
-            onClick={() => setIsCreateOpen(true)}
-          >
-            <Plus className="size-5" />
-            Agregar proveedor
-          </Button>
-        </div>
+      <PageFrame>
+        <PageHeader
+          title="Proveedores"
+          description="Administra los proveedores que abastecen a tus sucursales."
+          actions={
+            <Button onClick={() => setIsCreateOpen(true)}>
+              <Plus /> Agregar proveedor
+            </Button>
+          }
+        />
 
         <Card className="gap-0 py-0 shadow-sm">
           <Table className="min-w-[680px]">
@@ -106,7 +101,7 @@ export function SuppliersPage() {
             </TableBody>
           </Table>
         </Card>
-      </main>
+      </PageFrame>
 
       {isCreateOpen && (
         <CreateSupplierDialog onClose={() => setIsCreateOpen(false)} onCreated={() => mutate()} />
