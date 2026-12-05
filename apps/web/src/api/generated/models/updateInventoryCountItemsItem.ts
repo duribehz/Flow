@@ -9,7 +9,7 @@
 export type UpdateInventoryCountItemsItem = {
   supplyId: string;
   /**
-   * Stored quantity as a nonnegative integer in hundredths of the base unit (100 = 1 unit).
+   * Stored quantity as a nonnegative integer in thousandths of the base unit (1000 = 1 unit).
    * @minimum 0
    * @nullable
    */

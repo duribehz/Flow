@@ -17,24 +17,24 @@ export interface ReplenishmentItem {
   category: ReplenishmentItemCategory;
   unit: ReplenishmentItemUnit;
   /**
-   * Stored quantity as a nonnegative integer in hundredths of the base unit (100 = 1 unit).
+   * Stored quantity as a nonnegative integer in thousandths of the base unit (1000 = 1 unit).
    * @minimum 0
    * @nullable
    */
   existenceQuantity: number | null;
   /**
-   * Stored quantity as a nonnegative integer in hundredths of the base unit (100 = 1 unit).
+   * Stored quantity as a nonnegative integer in thousandths of the base unit (1000 = 1 unit).
    * @minimum 0
    * @nullable
    */
   suggestedQuantity: number | null;
   /**
-   * Stored quantity as a nonnegative integer in hundredths of the base unit (100 = 1 unit).
+   * Stored quantity as a nonnegative integer in thousandths of the base unit (1000 = 1 unit).
    * @minimum 0
    */
   requestedQuantity: number;
   /**
-   * Stored quantity as a nonnegative integer in hundredths of the base unit (100 = 1 unit).
+   * Stored quantity as a nonnegative integer in thousandths of the base unit (1000 = 1 unit).
    * @minimum 0
    */
   fulfilledQuantity: number;

@@ -16,12 +16,16 @@ const user = {
 };
 const listUsersUseCase = mock(async () => [user]);
 const createUserUseCase = mock(async () => user);
+const deleteUserPermanentlyUseCase = mock(async (_actorId: string, targetId: string) => ({
+  id: targetId,
+}));
 
 mock.module("./users.usecases.js", () => ({
   listUsersUseCase,
   createUserUseCase,
   updateUserUseCase: async () => ({ user: undefined, actorId: "" }),
   deactivateUserUseCase: async () => undefined,
+  deleteUserPermanentlyUseCase,
 }));
 
 const { usersRouter } = await import("./users.router.js");
@@ -47,6 +51,7 @@ function createTestApp() {
 beforeEach(() => {
   listUsersUseCase.mockClear();
   createUserUseCase.mockClear();
+  deleteUserPermanentlyUseCase.mockClear();
 });
 
 describe("user administration routes", () => {
@@ -72,5 +77,25 @@ describe("user administration routes", () => {
 
     expect(response.status).toBe(400);
     expect(createUserUseCase).not.toHaveBeenCalled();
+  });
+
+  test("permanently deletes a user through the dedicated route", async () => {
+    const targetId = "10000000-0000-4000-8000-000000000002";
+    const response = await createTestApp().request(`/v1/users/${targetId}/permanent`, {
+      method: "DELETE",
+    });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ data: { id: targetId } });
+    expect(deleteUserPermanentlyUseCase).toHaveBeenCalledWith(user.id, targetId, testDb);
+  });
+
+  test("rejects an invalid user id when deleting permanently", async () => {
+    const response = await createTestApp().request("/v1/users/not-a-uuid/permanent", {
+      method: "DELETE",
+    });
+
+    expect(response.status).toBe(400);
+    expect(deleteUserPermanentlyUseCase).not.toHaveBeenCalled();
   });
 });

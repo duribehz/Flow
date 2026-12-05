@@ -11,7 +11,7 @@ export type TransferItemsItem = {
   id: string;
   supply: TransferItemsItemSupply;
   /**
-   * Stored quantity as a nonnegative integer in hundredths of the base unit (100 = 1 unit).
+   * Stored quantity as a nonnegative integer in thousandths of the base unit (1000 = 1 unit).
    * @minimum 0
    */
   quantity: number;

@@ -6,6 +6,7 @@ import { createUserDTO, safeUserDTO, updateUserDTO } from "./users.dto.js";
 import {
   createUserUseCase,
   deactivateUserUseCase,
+  deleteUserPermanentlyUseCase,
   listUsersUseCase,
   updateUserUseCase,
 } from "./users.usecases.js";
@@ -131,6 +132,53 @@ usersRouter.openapi(
     const user = await deactivateUserUseCase(context.get("userId"), userId, context.get("db"));
     context.header("Cache-Control", "no-store");
     return context.json({ data: { ...user!, createdAt: user!.createdAt.toISOString() } }, 200);
+  },
+);
+
+usersRouter.openapi(
+  createRoute({
+    method: "delete",
+    path: "/{userId}/permanent",
+    operationId: "deleteUsersUserIdPermanent",
+    tags: ["Users"],
+    summary: "Permanently delete a deactivated user and all of their records",
+    request: {
+      params: z.object({ userId: z.uuid().openapi({ param: { name: "userId", in: "path" } }) }),
+    },
+    responses: {
+      200: {
+        description: "User and their records deleted",
+        content: {
+          "application/json": { schema: z.object({ data: z.object({ id: z.uuid() }) }) },
+        },
+      },
+      400: {
+        description: "Cannot delete yourself",
+        content: { "application/json": { schema: errorSchema } },
+      },
+      403: {
+        description: "Protected user",
+        content: { "application/json": { schema: errorSchema } },
+      },
+      404: {
+        description: "User not found",
+        content: { "application/json": { schema: errorSchema } },
+      },
+      409: {
+        description: "User is still active",
+        content: { "application/json": { schema: errorSchema } },
+      },
+    },
+  }),
+  async (context) => {
+    const { userId } = context.req.valid("param");
+    const deleted = await deleteUserPermanentlyUseCase(
+      context.get("userId"),
+      userId,
+      context.get("db"),
+    );
+    context.header("Cache-Control", "no-store");
+    return context.json({ data: deleted }, 200);
   },
 );
 

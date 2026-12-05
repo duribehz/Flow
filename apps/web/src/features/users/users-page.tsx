@@ -2,7 +2,12 @@ import { useState } from "react";
 import { Pencil, Plus, RefreshCw, RotateCcw, Trash2, UsersRound, X } from "lucide-react";
 
 import type { User } from "@/api/generated/models";
-import { deleteUsersUserId, patchUsersUserId, useGetUsers } from "@/api/generated/users/users";
+import {
+  deleteUsersUserId,
+  deleteUsersUserIdPermanent,
+  patchUsersUserId,
+  useGetUsers,
+} from "@/api/generated/users/users";
 import { useGetBranches } from "@/api/generated/branches/branches";
 import { ApiError } from "@/api/http-client";
 import { TableCard } from "@/components/operational/data-table";
@@ -38,6 +43,7 @@ export function UsersPage() {
   const users = allUsers.filter((user) => user.active);
   const inactiveUsers = allUsers.filter((user) => !user.active);
   const [isInactiveOpen, setIsInactiveOpen] = useState(false);
+  const [inactiveError, setInactiveError] = useState("");
   const branches = branchesQuery.data?.data.data ?? [];
   const isLoading = usersQuery.isLoading || branchesQuery.isLoading;
   const error = usersQuery.error ?? branchesQuery.error;
@@ -67,6 +73,25 @@ export function UsersPage() {
     }
   }
 
+  async function deletePermanently(user: User) {
+    setInactiveError("");
+    setPendingUserId(user.id);
+    try {
+      await deleteUsersUserIdPermanent(user.id);
+      await usersQuery.mutate();
+      return true;
+    } catch (cause) {
+      setInactiveError(
+        cause instanceof ApiError && cause.status === 409
+          ? "Primero desactiva al usuario para poder borrarlo."
+          : "No pudimos borrar el usuario. Inténtalo de nuevo.",
+      );
+      return false;
+    } finally {
+      setPendingUserId(undefined);
+    }
+  }
+
   return (
     <>
       <PageFrame>
@@ -76,7 +101,7 @@ export function UsersPage() {
           actions={
             <>
               <Button variant="outline" onClick={() => setIsInactiveOpen(true)}>
-                Ver usuarios desactivados ({inactiveUsers.length})
+                Ver usuarios desactivados
               </Button>
               <Button onClick={() => setIsCreateOpen(true)}>
                 <Plus /> Crear usuario
@@ -170,8 +195,13 @@ export function UsersPage() {
         <InactiveUsersDialog
           users={inactiveUsers}
           pendingUserId={pendingUserId}
+          error={inactiveError}
           onReactivate={(user) => void toggleActive(user)}
-          onClose={() => setIsInactiveOpen(false)}
+          onDelete={deletePermanently}
+          onClose={() => {
+            setInactiveError("");
+            setIsInactiveOpen(false);
+          }}
         />
       )}
 
@@ -198,14 +228,20 @@ export function UsersPage() {
 function InactiveUsersDialog({
   users,
   pendingUserId,
+  error,
   onReactivate,
+  onDelete,
   onClose,
 }: {
   users: User[];
   pendingUserId?: string;
+  error: string;
   onReactivate: (user: User) => void;
+  onDelete: (user: User) => Promise<boolean>;
   onClose: () => void;
 }) {
+  const [confirmingId, setConfirmingId] = useState<string>();
+
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-foreground/35 p-4">
       <div
@@ -220,7 +256,7 @@ function InactiveUsersDialog({
               Usuarios desactivados
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Reactívalos para que vuelvan a iniciar sesión.
+              Reactívalos para que vuelvan a iniciar sesión o bórralos definitivamente.
             </p>
           </div>
           <Button variant="ghost" size="icon" aria-label="Cerrar" onClick={onClose}>
@@ -228,28 +264,81 @@ function InactiveUsersDialog({
           </Button>
         </div>
         <div className="max-h-[60vh] space-y-2 overflow-y-auto p-6">
+          {error && (
+            <p role="alert" className="text-sm font-medium text-destructive">
+              {error}
+            </p>
+          )}
           {users.length === 0 && (
             <p className="text-sm text-muted-foreground">No hay usuarios desactivados.</p>
           )}
-          {users.map((user) => (
-            <div
-              key={user.id}
-              className="flex items-center justify-between gap-3 rounded-lg border p-3"
-            >
-              <div>
-                <p className="font-medium">{user.userName}</p>
-                <p className="text-xs text-muted-foreground">{roleLabel(user.role)}</p>
+          {users.map((user) => {
+            const isPending = pendingUserId === user.id;
+            const isConfirming = confirmingId === user.id;
+            return (
+              <div key={user.id} className="rounded-lg border p-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="font-medium">{user.userName}</p>
+                    <p className="text-xs text-muted-foreground">{roleLabel(user.role)}</p>
+                  </div>
+                  {!isConfirming && (
+                    <div className="flex gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={isPending}
+                        onClick={() => onReactivate(user)}
+                      >
+                        <RotateCcw /> Activar
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="destructive"
+                        disabled={isPending}
+                        onClick={() => setConfirmingId(user.id)}
+                      >
+                        <Trash2 /> Borrar
+                      </Button>
+                    </div>
+                  )}
+                </div>
+                {isConfirming && (
+                  <div className="mt-3 rounded-md bg-destructive/10 p-3 text-sm">
+                    <p className="font-medium text-destructive">
+                      ¿Borrar definitivamente a {user.userName}?
+                    </p>
+                    <p className="mt-1 text-muted-foreground">
+                      Se perderán todos los registros asociados a este usuario: días y conteos de
+                      existencias, pedidos, envíos, recepciones, incidencias y transferencias,
+                      incluidos los que dependen de ellos aunque los haya hecho otra persona. Esta
+                      acción no se puede deshacer.
+                    </p>
+                    <div className="mt-3 flex justify-end gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={isPending}
+                        onClick={() => setConfirmingId(undefined)}
+                      >
+                        Cancelar
+                      </Button>
+                      <Button
+                        size="sm"
+                        className="bg-destructive text-white hover:bg-destructive/90"
+                        disabled={isPending}
+                        onClick={async () => {
+                          if (await onDelete(user)) setConfirmingId(undefined);
+                        }}
+                      >
+                        {isPending ? "Borrando…" : "Borrar definitivamente"}
+                      </Button>
+                    </div>
+                  </div>
+                )}
               </div>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={pendingUserId === user.id}
-                onClick={() => onReactivate(user)}
-              >
-                <RotateCcw /> {pendingUserId === user.id ? "Activando…" : "Activar"}
-              </Button>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
     </div>

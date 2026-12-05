@@ -15,6 +15,7 @@ import type {
   ApiError,
   CreateUser,
   DeleteUsersUserId200,
+  DeleteUsersUserIdPermanent200,
   GetUsers200,
   PatchUsersUserId200,
   PostUsers201,
@@ -411,6 +412,107 @@ export const useDeleteUsersUserId = <TError = ApiError>(
 
   const swrKey = swrOptions?.swrKey ?? getDeleteUsersUserIdMutationKey(userId);
   const swrFn = getDeleteUsersUserIdMutationFetcher(userId, requestOptions);
+
+  const query = useSWRMutation(swrKey, swrFn, swrOptions);
+
+  return {
+    swrKey,
+    ...query,
+  };
+};
+export type deleteUsersUserIdPermanentResponse200 = {
+  data: DeleteUsersUserIdPermanent200;
+  status: 200;
+};
+
+export type deleteUsersUserIdPermanentResponse400 = {
+  data: ApiError;
+  status: 400;
+};
+
+export type deleteUsersUserIdPermanentResponse403 = {
+  data: ApiError;
+  status: 403;
+};
+
+export type deleteUsersUserIdPermanentResponse404 = {
+  data: ApiError;
+  status: 404;
+};
+
+export type deleteUsersUserIdPermanentResponse409 = {
+  data: ApiError;
+  status: 409;
+};
+
+export type deleteUsersUserIdPermanentResponseSuccess = deleteUsersUserIdPermanentResponse200 & {
+  headers: Headers;
+};
+export type deleteUsersUserIdPermanentResponseError = (
+  | deleteUsersUserIdPermanentResponse400
+  | deleteUsersUserIdPermanentResponse403
+  | deleteUsersUserIdPermanentResponse404
+  | deleteUsersUserIdPermanentResponse409
+) & {
+  headers: Headers;
+};
+
+export type deleteUsersUserIdPermanentResponse =
+  | deleteUsersUserIdPermanentResponseSuccess
+  | deleteUsersUserIdPermanentResponseError;
+
+export const getDeleteUsersUserIdPermanentUrl = (userId: string) => {
+  return `/v1/users/${userId}/permanent`;
+};
+
+/**
+ * @summary Permanently delete a deactivated user and all of their records
+ */
+export const deleteUsersUserIdPermanent = async (
+  userId: string,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<deleteUsersUserIdPermanentResponse> => {
+  return apiClient<deleteUsersUserIdPermanentResponse>(getDeleteUsersUserIdPermanentUrl(userId), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteUsersUserIdPermanentMutationFetcher = (
+  userId: string,
+  options?: SecondParameter<typeof apiClient>,
+) => {
+  return (_: Key, __: { arg: Arguments }) => {
+    return deleteUsersUserIdPermanent(userId, options);
+  };
+};
+export const getDeleteUsersUserIdPermanentMutationKey = (userId: string) =>
+  [`/v1/users/${userId}/permanent`] as const;
+
+export type DeleteUsersUserIdPermanentMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteUsersUserIdPermanent>>
+>;
+
+/**
+ * @summary Permanently delete a deactivated user and all of their records
+ */
+export const useDeleteUsersUserIdPermanent = <TError = ApiError>(
+  userId: string,
+  options?: {
+    swr?: SWRMutationConfiguration<
+      Awaited<ReturnType<typeof deleteUsersUserIdPermanent>>,
+      TError,
+      Key,
+      Arguments,
+      Awaited<ReturnType<typeof deleteUsersUserIdPermanent>>
+    > & { swrKey?: string };
+    request?: SecondParameter<typeof apiClient>;
+  },
+) => {
+  const { swr: swrOptions, request: requestOptions } = options ?? {};
+
+  const swrKey = swrOptions?.swrKey ?? getDeleteUsersUserIdPermanentMutationKey(userId);
+  const swrFn = getDeleteUsersUserIdPermanentMutationFetcher(userId, requestOptions);
 
   const query = useSWRMutation(swrKey, swrFn, swrOptions);
 

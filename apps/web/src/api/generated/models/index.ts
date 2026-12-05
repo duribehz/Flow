@@ -33,6 +33,8 @@ export * from "./createUserRole";
 export * from "./deleteReplenishmentsReplenishmentIdItemsItemId200";
 export * from "./deleteSuppliesSupplyId200";
 export * from "./deleteUsersUserId200";
+export * from "./deleteUsersUserIdPermanent200";
+export * from "./deleteUsersUserIdPermanent200Data";
 export * from "./draftReplenishment";
 export * from "./draftReplenishmentBranch";
 export * from "./draftReplenishmentRequestedBy";

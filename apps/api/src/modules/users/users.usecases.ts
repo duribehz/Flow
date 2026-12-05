@@ -84,3 +84,25 @@ export async function deactivateUserUseCase(actorId: string, targetId: string, d
   if (!user) throw new AppError(404, "USER_NOT_FOUND", "User not found");
   return user;
 }
+
+export async function deleteUserPermanentlyUseCase(
+  actorId: string,
+  targetId: string,
+  db: Executor = DB,
+) {
+  if (actorId === targetId) {
+    throw new AppError(400, "CANNOT_DELETE_SELF", "You cannot delete your own user");
+  }
+  const usersRepo = new UsersRepo(db);
+  const target = await usersRepo.findById(targetId);
+  if (!target) throw new AppError(404, "USER_NOT_FOUND", "User not found");
+  if (target.role === "super_admin") {
+    throw new AppError(403, "SUPER_ADMIN_PROTECTED", "The super admin cannot be deleted");
+  }
+  if (target.active) {
+    throw new AppError(409, "USER_STILL_ACTIVE", "Deactivate the user before deleting it");
+  }
+  const deleted = await usersRepo.deleteUserWithHistory(targetId);
+  if (!deleted) throw new AppError(404, "USER_NOT_FOUND", "User not found");
+  return deleted;
+}
