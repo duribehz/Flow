@@ -25,6 +25,8 @@ function appForRole(role: "manager" | "admin" | "super_admin") {
   app.post("/v1/supplies", (context) => context.text("created"));
   app.get("/v1/orders", (context) => context.text("orders"));
   app.get("/v1/users", (context) => context.text("users"));
+  app.get("/v1/expenses", (context) => context.text("expenses"));
+  app.post("/v1/expenses", (context) => context.text("created"));
   app.delete("/v1/inventory-days/:dayId", (context) => context.text("deleted"));
   app.delete("/v1/receipts/:receiptId", (context) => context.text("deleted"));
   app.delete("/v1/transfers/:transferId", (context) => context.text("deleted"));
@@ -61,6 +63,15 @@ describe("role authorization", () => {
       const response = await app.request(path, { method: "DELETE" });
       expect(response.status).toBe(403);
     }
+  });
+
+  test("keeps managers out of expenses", async () => {
+    const app = appForRole("manager");
+    const list = await app.request("/v1/expenses");
+    const create = await app.request("/v1/expenses", { method: "POST" });
+
+    expect(list.status).toBe(403);
+    expect(create.status).toBe(403);
   });
 
   test("lets administrators delete operational records", async () => {

@@ -2,6 +2,7 @@ export * from "./authentication/authentication";
 export * from "./branch-supply-settings/branch-supply-settings";
 export * from "./branches/branches";
 export * from "./categories/categories";
+export * from "./expenses/expenses";
 export * from "./incidents/incidents";
 export * from "./inventory/inventory";
 export * from "./receipts/receipts";

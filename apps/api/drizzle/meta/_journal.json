@@ -113,6 +113,13 @@
       "when": 1795982357710,
       "tag": "0015_three_decimals_and_conditions",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796465847008,
+      "tag": "0016_expenses",
+      "breakpoints": true
     }
   ]
 }

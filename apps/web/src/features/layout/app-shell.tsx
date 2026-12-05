@@ -16,6 +16,7 @@ import {
   TriangleAlert,
   Truck,
   UsersRound,
+  Wallet,
   Warehouse,
   X,
 } from "lucide-react";
@@ -33,6 +34,7 @@ type NavigationItem = {
     | "/receipts"
     | "/transfers"
     | "/incidents"
+    | "/expenses"
     | "/analytics"
     | "/usage-purposes"
     | "/articles"
@@ -57,6 +59,7 @@ const navigationGroups: Array<{ label: string; items: NavigationItem[] }> = [
       { label: "Recepciones", path: "/receipts", icon: ClipboardCheck },
       { label: "Transferencias", path: "/transfers", icon: ArrowLeftRight },
       { label: "Incidencias", path: "/incidents", icon: TriangleAlert },
+      { label: "Gastos", path: "/expenses", icon: Wallet },
     ],
   },
   {

@@ -14,6 +14,7 @@ import { Route as AnalyticsRouteImport } from './routes/analytics'
 import { Route as ArticlesRouteImport } from './routes/articles'
 import { Route as BranchesRouteImport } from './routes/branches'
 import { Route as CategoriesRouteImport } from './routes/categories'
+import { Route as ExpensesRouteImport } from './routes/expenses'
 import { Route as IncidentsRouteImport } from './routes/incidents'
 import { Route as InventoryRouteImport } from './routes/inventory'
 import { Route as LoginRouteImport } from './routes/login'
@@ -58,6 +59,11 @@ const BranchesRoute = BranchesRouteImport.update({
 const CategoriesRoute = CategoriesRouteImport.update({
   id: '/categories',
   path: '/categories',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExpensesRoute = ExpensesRouteImport.update({
+  id: '/expenses',
+  path: '/expenses',
   getParentRoute: () => rootRouteImport,
 } as any)
 const IncidentsRoute = IncidentsRouteImport.update({
@@ -168,6 +174,7 @@ export interface FileRoutesByFullPath {
   '/articles': typeof ArticlesRoute
   '/branches': typeof BranchesRouteWithChildren
   '/categories': typeof CategoriesRoute
+  '/expenses': typeof ExpensesRoute
   '/incidents': typeof IncidentsRouteWithChildren
   '/inventory': typeof InventoryRouteWithChildren
   '/login': typeof LoginRoute
@@ -194,6 +201,7 @@ export interface FileRoutesByTo {
   '/analytics': typeof AnalyticsRoute
   '/articles': typeof ArticlesRoute
   '/categories': typeof CategoriesRoute
+  '/expenses': typeof ExpensesRoute
   '/login': typeof LoginRoute
   '/suppliers': typeof SuppliersRoute
   '/transfers': typeof TransfersRoute
@@ -218,6 +226,7 @@ export interface FileRoutesById {
   '/articles': typeof ArticlesRoute
   '/branches': typeof BranchesRouteWithChildren
   '/categories': typeof CategoriesRoute
+  '/expenses': typeof ExpensesRoute
   '/incidents': typeof IncidentsRouteWithChildren
   '/inventory': typeof InventoryRouteWithChildren
   '/login': typeof LoginRoute
@@ -247,6 +256,7 @@ export interface FileRouteTypes {
     | '/articles'
     | '/branches'
     | '/categories'
+    | '/expenses'
     | '/incidents'
     | '/inventory'
     | '/login'
@@ -273,6 +283,7 @@ export interface FileRouteTypes {
     | '/analytics'
     | '/articles'
     | '/categories'
+    | '/expenses'
     | '/login'
     | '/suppliers'
     | '/transfers'
@@ -296,6 +307,7 @@ export interface FileRouteTypes {
     | '/articles'
     | '/branches'
     | '/categories'
+    | '/expenses'
     | '/incidents'
     | '/inventory'
     | '/login'
@@ -324,6 +336,7 @@ export interface RootRouteChildren {
   ArticlesRoute: typeof ArticlesRoute
   BranchesRoute: typeof BranchesRouteWithChildren
   CategoriesRoute: typeof CategoriesRoute
+  ExpensesRoute: typeof ExpensesRoute
   IncidentsRoute: typeof IncidentsRouteWithChildren
   InventoryRoute: typeof InventoryRouteWithChildren
   LoginRoute: typeof LoginRoute
@@ -370,6 +383,13 @@ declare module '@tanstack/react-router' {
       path: '/categories'
       fullPath: '/categories'
       preLoaderRoute: typeof CategoriesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/expenses': {
+      id: '/expenses'
+      path: '/expenses'
+      fullPath: '/expenses'
+      preLoaderRoute: typeof ExpensesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/incidents': {
@@ -592,6 +612,7 @@ const rootRouteChildren: RootRouteChildren = {
   ArticlesRoute: ArticlesRoute,
   BranchesRoute: BranchesRouteWithChildren,
   CategoriesRoute: CategoriesRoute,
+  ExpensesRoute: ExpensesRoute,
   IncidentsRoute: IncidentsRouteWithChildren,
   InventoryRoute: InventoryRouteWithChildren,
   LoginRoute: LoginRoute,

@@ -3,6 +3,7 @@ import { asc, eq } from "drizzle-orm";
 import type { Executor } from "@/shared/infrastructure/database/client.js";
 import type { CreateUserInput, UserRole } from "./users.dto.js";
 import { branches } from "../branches/branches.schema.js";
+import { expenses } from "../expenses/expenses.schema.js";
 import { OperationsRepo } from "../operations/operations.repo.js";
 import { purchaseOrders } from "../purchases/purchases.schema.js";
 import { users } from "./users.schema.js";
@@ -102,6 +103,7 @@ export class UsersRepo {
     return this.runInTransaction(async (tx) => {
       await new OperationsRepo(tx).deleteRecords({ userId });
       await tx.delete(purchaseOrders).where(eq(purchaseOrders.createdBy, userId));
+      await tx.delete(expenses).where(eq(expenses.createdBy, userId));
       const [deleted] = await tx
         .delete(users)
         .where(eq(users.id, userId))

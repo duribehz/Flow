@@ -1,5 +1,6 @@
 export * from "../../../modules/auth/auth.schema.js";
 export * from "../../../modules/branches/branches.schema.js";
+export * from "../../../modules/expenses/expenses.schema.js";
 export * from "../../../modules/inventory/inventory.schema.js";
 export * from "../../../modules/purchases/purchases.schema.js";
 export * from "../../../modules/receipts/receipts.schema.js";
