@@ -43,7 +43,7 @@ export function BranchesPage() {
           }
         />
 
-        <TableCard>
+        <TableCard className="max-w-2xl">
           <Table>
             <TableHeader>
               <TableRow>
