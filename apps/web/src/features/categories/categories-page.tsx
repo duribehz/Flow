@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Plus, RefreshCw, Tags } from "lucide-react";
+import { Plus, RefreshCw, FolderTree } from "lucide-react";
 
 import { useGetCategories } from "@/api/generated/categories/categories";
 import { useGetSupplies } from "@/api/generated/supplies/supplies";
@@ -89,7 +89,7 @@ export function CategoriesPage() {
                     <Empty>
                       <EmptyHeader>
                         <EmptyMedia variant="icon">
-                          <Tags />
+                          <FolderTree />
                         </EmptyMedia>
                         <EmptyTitle>No hay categorías</EmptyTitle>
                         <EmptyDescription>

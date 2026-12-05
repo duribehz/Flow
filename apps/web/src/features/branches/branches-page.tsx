@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Building2, Plus, RefreshCw } from "lucide-react";
+import { Store, Plus, RefreshCw } from "lucide-react";
 
 import { useGetBranches } from "@/api/generated/branches/branches";
 import { ApiError } from "@/api/http-client";
@@ -96,7 +96,7 @@ export function BranchesPage() {
                     <Empty>
                       <EmptyHeader>
                         <EmptyMedia variant="icon">
-                          <Building2 />
+                          <Store />
                         </EmptyMedia>
                         <EmptyTitle>No hay sucursales</EmptyTitle>
                         <EmptyDescription>

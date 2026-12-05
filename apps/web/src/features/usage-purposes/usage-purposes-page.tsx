@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Loader2, Plus, RefreshCw, Save, Sparkles } from "lucide-react";
+import { Loader2, Plus, RefreshCw, Save, Target } from "lucide-react";
 
 import type { UsagePurpose } from "@/api/generated/models";
 import {
@@ -110,7 +110,7 @@ export function UsagePurposesPage() {
       )}
       {!query.isLoading && !query.error && purposes.length === 0 && (
         <Card className="flex flex-col items-center gap-3 p-10 text-center">
-          <Sparkles className="size-8 text-muted-foreground" />
+          <Target className="size-8 text-muted-foreground" />
           <h2 className="font-semibold">Todavía no hay propósitos</h2>
           <p className="text-sm text-muted-foreground">
             Crea el primero para configurar las sucursales.

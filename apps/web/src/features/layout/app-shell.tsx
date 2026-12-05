@@ -2,21 +2,21 @@ import { useEffect, useRef, useState, type ComponentType } from "react";
 import { Link, Navigate, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
 import {
   ArrowLeftRight,
-  Boxes,
-  Building2,
   ChartNoAxesCombined,
   CircleHelp,
   ClipboardCheck,
-  Layers,
+  FolderTree,
+  Inbox,
   LogOut,
   Menu,
+  Package,
+  ShoppingCart,
   Store,
-  Tags,
+  Target,
   TriangleAlert,
   Truck,
   UsersRound,
   Warehouse,
-  Sparkles,
   X,
 } from "lucide-react";
 
@@ -51,9 +51,9 @@ const navigationGroups: Array<{ label: string; items: NavigationItem[] }> = [
   {
     label: "Operación",
     items: [
-      { label: "Existencias", path: "/inventory", icon: Layers },
-      { label: "Bandeja", path: "/inventory/review", icon: Warehouse },
-      { label: "Pedidos", path: "/orders", icon: Truck },
+      { label: "Existencias", path: "/inventory", icon: Warehouse },
+      { label: "Bandeja", path: "/inventory/review", icon: Inbox },
+      { label: "Pedidos", path: "/orders", icon: ShoppingCart },
       { label: "Recepciones", path: "/receipts", icon: ClipboardCheck },
       { label: "Transferencias", path: "/transfers", icon: ArrowLeftRight },
       { label: "Incidencias", path: "/incidents", icon: TriangleAlert },
@@ -62,11 +62,11 @@ const navigationGroups: Array<{ label: string; items: NavigationItem[] }> = [
   {
     label: "Administración",
     items: [
-      { label: "Artículos", path: "/articles", icon: Boxes },
-      { label: "Propósitos de uso", path: "/usage-purposes", icon: Sparkles },
-      { label: "Categorías", path: "/categories", icon: Tags },
-      { label: "Proveedores", path: "/suppliers", icon: Store },
-      { label: "Sucursales", path: "/branches", icon: Building2 },
+      { label: "Artículos", path: "/articles", icon: Package },
+      { label: "Propósitos de uso", path: "/usage-purposes", icon: Target },
+      { label: "Categorías", path: "/categories", icon: FolderTree },
+      { label: "Proveedores", path: "/suppliers", icon: Truck },
+      { label: "Sucursales", path: "/branches", icon: Store },
       { label: "Usuarios", path: "/users", icon: UsersRound },
     ],
   },
