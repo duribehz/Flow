@@ -4,9 +4,10 @@ import { Building2, Plus, RefreshCw } from "lucide-react";
 
 import { useGetBranches } from "@/api/generated/branches/branches";
 import { ApiError } from "@/api/http-client";
+import { TableCard } from "@/components/operational/data-table";
 import { PageFrame, PageHeader } from "@/components/operational/page-header";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import {
   Empty,
   EmptyDescription,
@@ -42,12 +43,14 @@ export function BranchesPage() {
           }
         />
 
-        <Card className="gap-0 py-0 shadow-sm">
+        <TableCard>
           <Table>
             <TableHeader>
-              <TableRow className="hover:bg-transparent">
-                <TableHead className="h-[50px]">SUCURSAL</TableHead>
-                <TableHead className="h-[50px] text-right">ARTÍCULOS POR SUCURSAL</TableHead>
+              <TableRow>
+                <TableHead>Sucursal</TableHead>
+                <TableHead className="w-px text-right">
+                  <span className="sr-only">Acciones</span>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -74,13 +77,13 @@ export function BranchesPage() {
                 !error &&
                 branches.length > 0 &&
                 branches.map((branch) => (
-                  <TableRow key={branch.id} className="h-[76px] hover:bg-transparent">
-                    <TableCell className="text-base">{branch.name}</TableCell>
+                  <TableRow key={branch.id}>
+                    <TableCell className="font-medium">{branch.name}</TableCell>
                     <TableCell className="text-right">
                       <Link
                         to="/branches/$branchId/supply-settings"
                         params={{ branchId: branch.id }}
-                        className="inline-flex min-h-9 items-center rounded-lg border px-3 text-sm font-medium hover:bg-muted"
+                        className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
                       >
                         Configurar artículos
                       </Link>
@@ -106,7 +109,7 @@ export function BranchesPage() {
               )}
             </TableBody>
           </Table>
-        </Card>
+        </TableCard>
       </PageFrame>
 
       {isCreateOpen && (
@@ -118,7 +121,7 @@ export function BranchesPage() {
 
 function LoadingRows() {
   return Array.from({ length: 4 }, (_, index) => (
-    <TableRow key={index} className="h-[76px] hover:bg-transparent">
+    <TableRow key={index} className="hover:bg-transparent">
       <TableCell colSpan={2}>
         <div className="h-4 w-full max-w-[320px] animate-pulse rounded bg-muted" />
       </TableCell>

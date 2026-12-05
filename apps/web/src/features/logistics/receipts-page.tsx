@@ -2,9 +2,9 @@ import { useNavigate } from "@tanstack/react-router";
 
 import { useGetReceipts } from "@/api/generated/receipts/receipts";
 import { ApiError } from "@/api/http-client";
+import { RowChevron, RowChevronHead, TableCard } from "@/components/operational/data-table";
 import { PageFrame, PageHeader } from "@/components/operational/page-header";
 import { StatusBadge } from "@/components/operational/status-badge";
-import { Card } from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -38,15 +38,16 @@ export function ReceiptsPage() {
         />
       )}
       {!query.isLoading && !query.error && receipts.length > 0 && (
-        <Card className="gap-0 py-0 shadow-sm">
+        <TableCard>
           <Table>
             <TableHeader>
-              <TableRow className="hover:bg-transparent">
-                <TableHead>RECEPCIÓN</TableHead>
-                <TableHead>SUCURSAL</TableHead>
-                <TableHead>FECHA OPERATIVA</TableHead>
-                <TableHead className="hidden md:table-cell">INICIADA</TableHead>
-                <TableHead>ESTADO</TableHead>
+              <TableRow>
+                <TableHead>Recepción</TableHead>
+                <TableHead>Sucursal</TableHead>
+                <TableHead>Fecha operativa</TableHead>
+                <TableHead className="hidden md:table-cell">Iniciada</TableHead>
+                <TableHead>Estado</TableHead>
+                <RowChevronHead />
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -61,7 +62,7 @@ export function ReceiptsPage() {
                     })
                   }
                 >
-                  <TableCell className="font-semibold">{receipt.receiptNumber}</TableCell>
+                  <TableCell className="font-medium">{receipt.receiptNumber}</TableCell>
                   <TableCell className="text-sm">{receipt.branch.name}</TableCell>
                   <TableCell className="text-sm whitespace-nowrap">
                     {formatDate(receipt.businessDate)}
@@ -72,11 +73,12 @@ export function ReceiptsPage() {
                   <TableCell>
                     <StatusBadge status={receipt.status} />
                   </TableCell>
+                  <RowChevron />
                 </TableRow>
               ))}
             </TableBody>
           </Table>
-        </Card>
+        </TableCard>
       )}
     </PageFrame>
   );

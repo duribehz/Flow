@@ -3,9 +3,9 @@ import { Plus, RefreshCw, Truck } from "lucide-react";
 
 import { useGetSuppliers } from "@/api/generated/suppliers/suppliers";
 import { ApiError } from "@/api/http-client";
+import { TableCard } from "@/components/operational/data-table";
 import { PageFrame, PageHeader } from "@/components/operational/page-header";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import {
   Empty,
   EmptyDescription,
@@ -41,13 +41,13 @@ export function SuppliersPage() {
           }
         />
 
-        <Card className="gap-0 py-0 shadow-sm">
+        <TableCard>
           <Table className="min-w-[680px]">
             <TableHeader>
-              <TableRow className="hover:bg-transparent">
-                <TableHead className="h-[50px] w-[300px]">NOMBRE</TableHead>
-                <TableHead className="w-[190px]">TELÉFONO</TableHead>
-                <TableHead>CORREO</TableHead>
+              <TableRow>
+                <TableHead>Nombre</TableHead>
+                <TableHead>Teléfono</TableHead>
+                <TableHead>Correo</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -73,12 +73,10 @@ export function SuppliersPage() {
               {!isLoading &&
                 !error &&
                 suppliers.map((supplier) => (
-                  <TableRow key={supplier.id} className="h-[76px] hover:bg-transparent">
-                    <TableCell className="text-base">{supplier.name}</TableCell>
-                    <TableCell className="text-base">
-                      {supplier.phoneNumber ?? "No registrado"}
-                    </TableCell>
-                    <TableCell className="text-base">{supplier.email ?? "No registrado"}</TableCell>
+                  <TableRow key={supplier.id}>
+                    <TableCell className="font-medium">{supplier.name}</TableCell>
+                    <TableCell>{supplier.phoneNumber ?? "No registrado"}</TableCell>
+                    <TableCell>{supplier.email ?? "No registrado"}</TableCell>
                   </TableRow>
                 ))}
               {!isLoading && !error && suppliers.length === 0 && (
@@ -100,7 +98,7 @@ export function SuppliersPage() {
               )}
             </TableBody>
           </Table>
-        </Card>
+        </TableCard>
       </PageFrame>
 
       {isCreateOpen && (
@@ -112,7 +110,7 @@ export function SuppliersPage() {
 
 function LoadingRows() {
   return Array.from({ length: 4 }, (_, index) => (
-    <TableRow key={index} className="h-[76px] hover:bg-transparent">
+    <TableRow key={index} className="hover:bg-transparent">
       <TableCell colSpan={3}>
         <div className="h-4 w-full max-w-[720px] animate-pulse rounded bg-muted" />
       </TableCell>

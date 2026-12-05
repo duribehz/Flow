@@ -7,6 +7,7 @@ import {
 } from "@/api/generated/replenishments/replenishments";
 import { useGetShipments } from "@/api/generated/shipments/shipments";
 import { ApiError } from "@/api/http-client";
+import { RowChevron, RowChevronHead, TableCard } from "@/components/operational/data-table";
 import { PageFrame, PageHeader } from "@/components/operational/page-header";
 import { StatusBadge } from "@/components/operational/status-badge";
 import { Button } from "@/components/ui/button";
@@ -111,15 +112,16 @@ export function OrdersPage() {
 
       {!isLoading && !error && orders.length > 0 && (
         <>
-          <Card className="hidden gap-0 overflow-hidden py-0 shadow-sm md:flex">
+          <TableCard className="hidden md:flex">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>PEDIDO</TableHead>
-                  <TableHead>SUCURSAL</TableHead>
-                  <TableHead>SOLICITÓ / ENVIÓ</TableHead>
-                  <TableHead>ACTUALIZADO</TableHead>
-                  <TableHead>ETAPA</TableHead>
+                  <TableHead>Pedido</TableHead>
+                  <TableHead>Sucursal</TableHead>
+                  <TableHead>Solicitó</TableHead>
+                  <TableHead>Actualizado</TableHead>
+                  <TableHead>Etapa</TableHead>
+                  <RowChevronHead />
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -127,7 +129,7 @@ export function OrdersPage() {
                   <TableRow
                     key={`${order.id}-${order.status}`}
                     tabIndex={0}
-                    className="h-18 cursor-pointer"
+                    className="cursor-pointer"
                     onClick={() =>
                       void navigate({ to: "/orders/$orderId", params: { orderId: order.id } })
                     }
@@ -138,7 +140,7 @@ export function OrdersPage() {
                       }
                     }}
                   >
-                    <TableCell className="font-mono">
+                    <TableCell className="font-medium">
                       {order.shipmentNumber ?? order.requestNumber}
                     </TableCell>
                     <TableCell>{order.branch.name}</TableCell>
@@ -147,11 +149,12 @@ export function OrdersPage() {
                     <TableCell>
                       <StatusBadge status={order.status} />
                     </TableCell>
+                    <RowChevron />
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
-          </Card>
+          </TableCard>
 
           <div className="grid gap-3 md:hidden">
             {orders.map((order) => (
@@ -164,9 +167,7 @@ export function OrdersPage() {
                 className="rounded-xl border bg-card p-4 text-left shadow-sm transition-colors hover:bg-muted/30"
               >
                 <div className="flex items-start justify-between gap-3">
-                  <span className="font-mono font-semibold">
-                    {order.shipmentNumber ?? order.requestNumber}
-                  </span>
+                  <span className="font-medium">{order.shipmentNumber ?? order.requestNumber}</span>
                   <StatusBadge status={order.status} />
                 </div>
                 <p className="mt-3 font-medium">{order.branch.name}</p>

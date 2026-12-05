@@ -12,6 +12,7 @@ import {
 } from "@/api/generated/transfers/transfers";
 import type { Transfer } from "@/api/generated/models";
 import { ApiError } from "@/api/http-client";
+import { TableCard, TableToolbar } from "@/components/operational/data-table";
 import { PageFrame, PageHeader } from "@/components/operational/page-header";
 import { StatusBadge } from "@/components/operational/status-badge";
 import { Button } from "@/components/ui/button";
@@ -71,20 +72,22 @@ export function TransfersPage() {
         }
       />
 
-      <div className="flex w-fit gap-1 rounded-xl border bg-card p-1">
-        <Button
-          variant={direction === "sent" ? "secondary" : "ghost"}
-          onClick={() => setDirection("sent")}
-        >
-          Enviadas
-        </Button>
-        <Button
-          variant={direction === "received" ? "secondary" : "ghost"}
-          onClick={() => setDirection("received")}
-        >
-          Recibidas
-        </Button>
-      </div>
+      <TableToolbar>
+        <div className="flex w-fit gap-1 rounded-lg border bg-card p-0.5">
+          <Button
+            variant={direction === "sent" ? "secondary" : "ghost"}
+            onClick={() => setDirection("sent")}
+          >
+            Enviadas
+          </Button>
+          <Button
+            variant={direction === "received" ? "secondary" : "ghost"}
+            onClick={() => setDirection("received")}
+          >
+            Recibidas
+          </Button>
+        </div>
+      </TableToolbar>
 
       {isLoading && (
         <Card className="p-8 text-center text-muted-foreground">Cargando transferencias…</Card>
@@ -115,17 +118,19 @@ export function TransfersPage() {
         </Card>
       )}
       {!isLoading && !loadError && transfers.length > 0 && (
-        <Card className="gap-0 overflow-hidden py-0 shadow-sm">
+        <TableCard>
           <Table>
             <TableHeader>
-              <TableRow className="hover:bg-transparent">
+              <TableRow>
                 <TableHead>Número</TableHead>
                 <TableHead>{direction === "sent" ? "Destino" : "Origen"}</TableHead>
                 <TableHead className="hidden md:table-cell">Fecha</TableHead>
                 <TableHead>Artículos</TableHead>
                 <TableHead className="hidden lg:table-cell">Responsable</TableHead>
                 <TableHead>Estado</TableHead>
-                <TableHead className="text-right">Acción</TableHead>
+                <TableHead className="w-px">
+                  <span className="sr-only">Acciones</span>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -142,7 +147,7 @@ export function TransfersPage() {
               ))}
             </TableBody>
           </Table>
-        </Card>
+        </TableCard>
       )}
 
       {isCreateOpen && currentUser && (
@@ -224,13 +229,13 @@ function TransferCard({
   return (
     <>
       <TableRow>
-        <TableCell className="font-mono font-semibold">{transfer.transferNumber}</TableCell>
+        <TableCell className="font-medium">{transfer.transferNumber}</TableCell>
         <TableCell>{otherBranch.name}</TableCell>
         <TableCell className="hidden md:table-cell">
           {formatDate(transfer.sentBusinessDate)}
         </TableCell>
         <TableCell className="min-w-0">
-          <ul className="space-y-0.5 text-sm">
+          <ul className="space-y-0.5">
             {transfer.items.map((item) => (
               <li key={item.id}>
                 {item.supply.name} · {formatStoredQuantity(item.quantity)} {item.supply.unit.symbol}
@@ -238,7 +243,7 @@ function TransferCard({
             ))}
           </ul>
         </TableCell>
-        <TableCell className="hidden lg:table-cell text-sm text-muted-foreground">
+        <TableCell className="hidden text-muted-foreground lg:table-cell">
           {transfer.sentBy.userName}
           {transfer.acceptedBy && ` · acepta ${transfer.acceptedBy.userName}`}
           <span className="block text-xs">{formatDateTime(transfer.sentAt)}</span>
@@ -246,7 +251,7 @@ function TransferCard({
         <TableCell>
           <StatusBadge status={transfer.status} />
         </TableCell>
-        <TableCell className="text-right">
+        <TableCell className="w-px whitespace-nowrap text-right">
           <div className="flex justify-end gap-2">
             {canAccept && (
               <Button size="sm" disabled={accept.isMutating} onClick={() => void handleAccept()}>
@@ -257,7 +262,7 @@ function TransferCard({
             {canCancel && (
               <Button
                 size="sm"
-                className="bg-red-600 text-white hover:bg-red-700"
+                variant="destructive"
                 disabled={cancel.isMutating}
                 onClick={() => void handleCancel()}
               >

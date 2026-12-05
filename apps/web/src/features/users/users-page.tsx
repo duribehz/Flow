@@ -5,6 +5,7 @@ import type { User } from "@/api/generated/models";
 import { deleteUsersUserId, patchUsersUserId, useGetUsers } from "@/api/generated/users/users";
 import { useGetBranches } from "@/api/generated/branches/branches";
 import { ApiError } from "@/api/http-client";
+import { TableCard } from "@/components/operational/data-table";
 import { PageFrame, PageHeader } from "@/components/operational/page-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -117,55 +118,51 @@ export function UsersPage() {
           </p>
         )}
         {!isLoading && !error && users.length > 0 && (
-          <Card className="gap-0 overflow-hidden py-0 shadow-sm">
-            <div className="overflow-x-auto">
-              <Table className="min-w-[620px]">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>USUARIO</TableHead>
-                    <TableHead>ROL</TableHead>
-                    <TableHead className="hidden md:table-cell">SUCURSAL</TableHead>
-                    <TableHead className="text-right">ACCIONES</TableHead>
+          <TableCard>
+            <Table className="min-w-[620px]">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Usuario</TableHead>
+                  <TableHead>Rol</TableHead>
+                  <TableHead className="hidden md:table-cell">Sucursal</TableHead>
+                  <TableHead className="w-px">
+                    <span className="sr-only">Acciones</span>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {users.map((user) => (
+                  <TableRow key={user.id}>
+                    <TableCell className="font-medium">{user.userName}</TableCell>
+                    <TableCell>{roleLabel(user.role)}</TableCell>
+                    <TableCell className="hidden md:table-cell">
+                      {user.branch?.name ?? "Todas las sucursales"}
+                    </TableCell>
+                    <TableCell className="w-px whitespace-nowrap text-right">
+                      {user.role === "super_admin" ? (
+                        <span className="text-xs text-muted-foreground">Protegido</span>
+                      ) : (
+                        <div className="flex justify-end gap-2">
+                          <Button size="sm" variant="outline" onClick={() => setEditingUser(user)}>
+                            <Pencil /> Editar
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="destructive"
+                            disabled={pendingUserId === user.id}
+                            onClick={() => void toggleActive(user)}
+                          >
+                            <Trash2 />
+                            {pendingUserId === user.id ? "Desactivando…" : "Desactivar"}
+                          </Button>
+                        </div>
+                      )}
+                    </TableCell>
                   </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {users.map((user) => (
-                    <TableRow key={user.id} className="h-16">
-                      <TableCell className="font-medium">{user.userName}</TableCell>
-                      <TableCell>{roleLabel(user.role)}</TableCell>
-                      <TableCell className="hidden md:table-cell">
-                        {user.branch?.name ?? "Todas las sucursales"}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        {user.role === "super_admin" ? (
-                          <span className="text-xs text-muted-foreground">Protegido</span>
-                        ) : (
-                          <div className="flex justify-end gap-2">
-                            <Button
-                              size="sm"
-                              variant="default"
-                              onClick={() => setEditingUser(user)}
-                            >
-                              <Pencil /> Editar
-                            </Button>
-                            <Button
-                              size="sm"
-                              className="bg-red-600 text-white hover:bg-red-700"
-                              disabled={pendingUserId === user.id}
-                              onClick={() => void toggleActive(user)}
-                            >
-                              <Trash2 />
-                              {pendingUserId === user.id ? "Desactivando…" : "Desactivar"}
-                            </Button>
-                          </div>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          </Card>
+                ))}
+              </TableBody>
+            </Table>
+          </TableCard>
         )}
       </PageFrame>
 

@@ -20,10 +20,9 @@ import { useGetSuppliers } from "@/api/generated/suppliers/suppliers";
 import { useGetUnits } from "@/api/generated/units/units";
 import type { Supply } from "@/api/generated/models";
 import { ApiError } from "@/api/http-client";
+import { TableCard, TableSearch, TableToolbar } from "@/components/operational/data-table";
 import { PageFrame, PageHeader } from "@/components/operational/page-header";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -118,96 +117,61 @@ export function ArticlesPage() {
           }
         />
 
-        <Card className="gap-0 py-0 shadow-sm">
-          <div className="flex flex-col gap-4 border-b p-5 sm:flex-row sm:flex-wrap sm:gap-5 sm:p-6">
-            <div className="w-full sm:min-w-[260px] sm:flex-1">
-              <label
-                htmlFor="catalog-search"
-                className="mb-2 block text-sm font-medium text-muted-foreground"
-              >
-                Buscar
-              </label>
-              <Input
-                id="catalog-search"
-                type="search"
-                placeholder="Nombre o código"
-                value={search}
-                onChange={(event) => setSearch(event.currentTarget.value)}
-                className="h-[50px] px-4 text-base"
-              />
-            </div>
-            <div className="w-full sm:w-[280px]">
-              <label
-                htmlFor="catalog-category-filter"
-                className="mb-2 block text-sm font-medium text-muted-foreground"
-              >
-                Categoría
-              </label>
-              <Select value={categoryId} onValueChange={(value) => setCategoryId(value ?? "all")}>
-                <SelectTrigger
-                  id="catalog-category-filter"
-                  className="h-[50px] w-full px-4 text-base"
-                  aria-label="Filtrar por categoría"
-                >
-                  <SelectValue>
-                    {categoryId === "all"
-                      ? "Todas las categorías"
-                      : categories.find((category) => category.id === categoryId)?.name}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Todas las categorías</SelectItem>
-                  {categories.map((category) => (
-                    <SelectItem key={category.id} value={category.id}>
-                      {category.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+        <TableToolbar>
+          <TableSearch
+            aria-label="Buscar artículos"
+            placeholder="Buscar por nombre o código"
+            value={search}
+            onChange={(event) => setSearch(event.currentTarget.value)}
+          />
+          <Select value={categoryId} onValueChange={(value) => setCategoryId(value ?? "all")}>
+            <SelectTrigger className="h-9" aria-label="Filtrar por categoría">
+              <SelectValue>
+                {categoryId === "all"
+                  ? "Todas las categorías"
+                  : categories.find((category) => category.id === categoryId)?.name}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todas las categorías</SelectItem>
+              {categories.map((category) => (
+                <SelectItem key={category.id} value={category.id}>
+                  {category.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select
+            value={status}
+            onValueChange={(value) => setStatus((value as StatusFilter | null) ?? "all")}
+          >
+            <SelectTrigger className="h-9" aria-label="Filtrar por estado">
+              <SelectValue>
+                {status === "all"
+                  ? "Todos los estados"
+                  : status === "active"
+                    ? "Activos"
+                    : "Inactivos"}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todos los estados</SelectItem>
+              <SelectItem value="active">Activos</SelectItem>
+              <SelectItem value="inactive">Inactivos</SelectItem>
+            </SelectContent>
+          </Select>
+        </TableToolbar>
 
-            <div className="w-full sm:w-[220px]">
-              <label
-                htmlFor="catalog-status-filter"
-                className="mb-2 block text-sm font-medium text-muted-foreground"
-              >
-                Estado
-              </label>
-              <Select
-                value={status}
-                onValueChange={(value) => setStatus((value as StatusFilter | null) ?? "all")}
-              >
-                <SelectTrigger
-                  id="catalog-status-filter"
-                  className="h-[50px] w-full px-4 text-base"
-                  aria-label="Filtrar por estado"
-                >
-                  <SelectValue>
-                    {status === "all"
-                      ? "Todos los estados"
-                      : status === "active"
-                        ? "Activos"
-                        : "Inactivos"}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Todos los estados</SelectItem>
-                  <SelectItem value="active">Activos</SelectItem>
-                  <SelectItem value="inactive">Inactivos</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-
+        <TableCard>
           <Table>
             <TableHeader>
-              <TableRow className="hover:bg-transparent">
-                <TableHead>ARTÍCULO</TableHead>
-                <TableHead className="hidden md:table-cell">CATEGORÍA</TableHead>
-                <TableHead className="hidden lg:table-cell">PROVEEDORES</TableHead>
-                <TableHead className="hidden lg:table-cell">UNIDAD</TableHead>
-                <TableHead>COSTO UNITARIO</TableHead>
-                <TableHead>ESTADO</TableHead>
+              <TableRow>
+                <TableHead>Artículo</TableHead>
+                <TableHead className="hidden md:table-cell">Categoría</TableHead>
+                <TableHead className="hidden lg:table-cell">Proveedores</TableHead>
+                <TableHead className="hidden lg:table-cell">Unidad</TableHead>
+                <TableHead>Costo unitario</TableHead>
+                <TableHead>Estado</TableHead>
                 <TableHead className="w-14">
                   <span className="sr-only">Acciones</span>
                 </TableHead>
@@ -278,7 +242,7 @@ export function ArticlesPage() {
               )}
             </TableBody>
           </Table>
-        </Card>
+        </TableCard>
       </PageFrame>
 
       {(isCreateOpen || editingSupply) && (
@@ -357,8 +321,8 @@ function SupplyRow({
   return (
     <TableRow className="hover:bg-transparent">
       <TableCell>
-        <p className="font-semibold">{supply.name}</p>
-        <p className="mt-0.5 text-sm text-muted-foreground">{supply.sku}</p>
+        <p className="font-medium">{supply.name}</p>
+        <p className="text-xs text-muted-foreground">{supply.sku}</p>
         {rowError && <p className="mt-1 text-xs text-destructive">{rowError}</p>}
       </TableCell>
       <TableCell className="hidden text-sm md:table-cell">{supply.category.name}</TableCell>
@@ -413,7 +377,7 @@ function SupplyRow({
 
 function LoadingRows() {
   return Array.from({ length: 5 }, (_, index) => (
-    <TableRow key={index} className="h-[88px] hover:bg-transparent">
+    <TableRow key={index} className="hover:bg-transparent">
       <TableCell colSpan={7}>
         <div className="h-4 w-full max-w-[720px] animate-pulse rounded bg-muted" />
       </TableCell>

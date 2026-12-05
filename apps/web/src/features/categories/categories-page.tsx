@@ -4,9 +4,9 @@ import { Plus, RefreshCw, Tags } from "lucide-react";
 import { useGetCategories } from "@/api/generated/categories/categories";
 import { useGetSupplies } from "@/api/generated/supplies/supplies";
 import { ApiError } from "@/api/http-client";
+import { TableCard } from "@/components/operational/data-table";
 import { PageFrame, PageHeader } from "@/components/operational/page-header";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import {
   Empty,
   EmptyDescription,
@@ -44,12 +44,12 @@ export function CategoriesPage() {
           }
         />
 
-        <Card className="gap-0 py-0 shadow-sm">
+        <TableCard>
           <Table>
             <TableHeader>
-              <TableRow className="hover:bg-transparent">
-                <TableHead className="h-[50px]">CATEGORÍA</TableHead>
-                <TableHead className="w-[180px] text-right">ARTÍCULOS</TableHead>
+              <TableRow>
+                <TableHead>Categoría</TableHead>
+                <TableHead className="w-32 text-right">Artículos</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -76,9 +76,9 @@ export function CategoriesPage() {
                 !error &&
                 categories.length > 0 &&
                 categories.map((category) => (
-                  <TableRow key={category.id} className="h-[76px] hover:bg-transparent">
-                    <TableCell className="text-base">{category.name}</TableCell>
-                    <TableCell className="text-right text-base">
+                  <TableRow key={category.id}>
+                    <TableCell className="font-medium">{category.name}</TableCell>
+                    <TableCell className="text-right">
                       {supplies.filter((supply) => supply.category.id === category.id).length}
                     </TableCell>
                   </TableRow>
@@ -102,7 +102,7 @@ export function CategoriesPage() {
               )}
             </TableBody>
           </Table>
-        </Card>
+        </TableCard>
       </PageFrame>
 
       {isCreateOpen && (
@@ -114,7 +114,7 @@ export function CategoriesPage() {
 
 function LoadingRows() {
   return Array.from({ length: 4 }, (_, index) => (
-    <TableRow key={index} className="h-[76px] hover:bg-transparent">
+    <TableRow key={index} className="hover:bg-transparent">
       <TableCell colSpan={2}>
         <div className="h-4 w-full max-w-[560px] animate-pulse rounded bg-muted" />
       </TableCell>

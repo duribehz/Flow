@@ -1,11 +1,11 @@
 import { useNavigate } from "@tanstack/react-router";
-import { AlertTriangle, ArrowRight } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 
 import { useGetIncidents } from "@/api/generated/incidents/incidents";
 import { ApiError } from "@/api/http-client";
+import { RowChevron, RowChevronHead, TableCard } from "@/components/operational/data-table";
 import { PageFrame, PageHeader } from "@/components/operational/page-header";
 import { StatusBadge } from "@/components/operational/status-badge";
-import { Card } from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -39,18 +39,16 @@ export function IncidentsPage() {
         />
       )}
       {!query.isLoading && !query.error && incidents.length > 0 && (
-        <Card className="gap-0 overflow-hidden py-0 shadow-sm">
+        <TableCard>
           <Table>
             <TableHeader>
-              <TableRow className="hover:bg-transparent">
+              <TableRow>
                 <TableHead>Número</TableHead>
                 <TableHead>Tipo</TableHead>
                 <TableHead className="hidden md:table-cell">Descripción</TableHead>
                 <TableHead className="hidden sm:table-cell">Reportada</TableHead>
                 <TableHead>Estado</TableHead>
-                <TableHead className="text-right">
-                  <span className="sr-only">Abrir</span>
-                </TableHead>
+                <RowChevronHead />
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -65,9 +63,7 @@ export function IncidentsPage() {
                     })
                   }
                 >
-                  <TableCell className="font-mono font-semibold">
-                    {incident.incidentNumber}
-                  </TableCell>
+                  <TableCell className="font-medium">{incident.incidentNumber}</TableCell>
                   <TableCell>
                     <span className="inline-flex items-center gap-2">
                       <AlertTriangle className="size-4 text-amber-700" />
@@ -85,14 +81,12 @@ export function IncidentsPage() {
                   <TableCell>
                     <StatusBadge status={incident.status} />
                   </TableCell>
-                  <TableCell className="text-right">
-                    <ArrowRight className="ml-auto size-4 text-muted-foreground" />
-                  </TableCell>
+                  <RowChevron />
                 </TableRow>
               ))}
             </TableBody>
           </Table>
-        </Card>
+        </TableCard>
       )}
     </PageFrame>
   );

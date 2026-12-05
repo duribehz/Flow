@@ -11,10 +11,10 @@ import {
   usePostInventoryDays,
 } from "@/api/generated/inventory/inventory";
 import { ApiError } from "@/api/http-client";
+import { RowChevron, RowChevronHead, TableCard } from "@/components/operational/data-table";
 import { PageFrame, PageHeader } from "@/components/operational/page-header";
 import { StatusBadge } from "@/components/operational/status-badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
   Table,
@@ -186,88 +186,97 @@ export function InventoryPage() {
             <RefreshCw className={isLoading ? "animate-spin" : ""} /> Actualizar
           </Button>
         </div>
-        <Card className="gap-0 py-0 shadow-sm">
-          <div className="overflow-x-auto">
-            <Table className="min-w-[720px]">
-              <TableHeader>
+        <TableCard>
+          <Table className="min-w-[720px]">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Fecha</TableHead>
+                <TableHead className="hidden md:table-cell">Sucursal</TableHead>
+                <TableHead className="hidden sm:table-cell">Día</TableHead>
+                <TableHead>Existencias</TableHead>
+                <RowChevronHead />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {isLoading && (
                 <TableRow>
-                  <TableHead>Fecha</TableHead>
-                  <TableHead className="hidden md:table-cell">Sucursal</TableHead>
-                  <TableHead className="hidden sm:table-cell">Día</TableHead>
-                  <TableHead>Existencias</TableHead>
-                  <TableHead className="text-right">Acción</TableHead>
+                  <TableCell colSpan={5} className="h-40 text-center text-muted-foreground">
+                    <Loader2 className="mx-auto mb-2 animate-spin" /> Cargando actividad...
+                  </TableCell>
                 </TableRow>
-              </TableHeader>
-              <TableBody>
-                {isLoading && (
-                  <TableRow>
-                    <TableCell colSpan={5} className="h-40 text-center text-muted-foreground">
-                      <Loader2 className="mx-auto mb-2 animate-spin" /> Cargando actividad...
-                    </TableCell>
-                  </TableRow>
-                )}
-                {!isLoading && loadError && (
-                  <TableRow>
-                    <TableCell colSpan={5} className="h-40 text-center">
-                      <p className="font-medium">No pudimos cargar las existencias</p>
-                      <p className="mt-1 text-sm text-muted-foreground">
-                        {getApiErrorMessage(
-                          loadError,
-                          {},
-                          "Verifica tu conexión e inténtalo de nuevo.",
-                        )}
-                      </p>
-                    </TableCell>
-                  </TableRow>
-                )}
-                {!isLoading && !loadError && days.length === 0 && (
-                  <TableRow>
-                    <TableCell colSpan={5} className="h-44 text-center text-muted-foreground">
-                      <CalendarDays className="mx-auto mb-3 size-7" />
-                      No hay días operativos para mostrar.
-                    </TableCell>
-                  </TableRow>
-                )}
-                {!isLoading &&
-                  !loadError &&
-                  days.map((day) => {
-                    const count = countsByDay.get(day.id);
-                    return (
-                      <TableRow key={day.id}>
-                        <TableCell className="font-medium">
-                          {formatDate(day.businessDate)}
-                        </TableCell>
-                        <TableCell className="hidden md:table-cell">
-                          {branchNames.get(day.branchId) ?? "Sucursal no disponible"}
-                        </TableCell>
-                        <TableCell className="hidden sm:table-cell">
-                          <StatusBadge status={day.status} />
-                        </TableCell>
-                        <TableCell>
-                          {count ? (
-                            <StatusBadge status={count.status} />
-                          ) : (
+              )}
+              {!isLoading && loadError && (
+                <TableRow>
+                  <TableCell colSpan={5} className="h-40 text-center">
+                    <p className="font-medium">No pudimos cargar las existencias</p>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      {getApiErrorMessage(
+                        loadError,
+                        {},
+                        "Verifica tu conexión e inténtalo de nuevo.",
+                      )}
+                    </p>
+                  </TableCell>
+                </TableRow>
+              )}
+              {!isLoading && !loadError && days.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={5} className="h-44 text-center text-muted-foreground">
+                    <CalendarDays className="mx-auto mb-3 size-7" />
+                    No hay días operativos para mostrar.
+                  </TableCell>
+                </TableRow>
+              )}
+              {!isLoading &&
+                !loadError &&
+                days.map((day) => {
+                  const count = countsByDay.get(day.id);
+                  return (
+                    <TableRow
+                      key={day.id}
+                      tabIndex={count ? 0 : undefined}
+                      aria-label={
+                        count ? `Abrir existencias del ${formatDate(day.businessDate)}` : undefined
+                      }
+                      className={count ? "cursor-pointer" : undefined}
+                      onClick={count ? () => openCount(count.id) : undefined}
+                      onKeyDown={
+                        count
+                          ? (event) => {
+                              if (event.key === "Enter" || event.key === " ") {
+                                event.preventDefault();
+                                openCount(count.id);
+                              }
+                            }
+                          : undefined
+                      }
+                    >
+                      <TableCell className="font-medium">{formatDate(day.businessDate)}</TableCell>
+                      <TableCell className="hidden md:table-cell">
+                        {branchNames.get(day.branchId) ?? "Sucursal no disponible"}
+                      </TableCell>
+                      <TableCell className="hidden sm:table-cell">
+                        <StatusBadge status={day.status} />
+                      </TableCell>
+                      <TableCell>
+                        {count ? (
+                          <StatusBadge status={count.status} />
+                        ) : (
+                          <>
                             <span className="text-muted-foreground">Sin existencias</span>
-                          )}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          {count ? (
-                            <Button variant="default" size="sm" onClick={() => openCount(count.id)}>
-                              {count.status === "draft" ? "Continuar" : "Ver detalle"}
-                            </Button>
-                          ) : (
-                            <span className="text-xs text-muted-foreground">
+                            <span className="block text-xs text-muted-foreground">
                               Abierto {formatDateTime(day.openedAt)}
                             </span>
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-              </TableBody>
-            </Table>
-          </div>
-        </Card>
+                          </>
+                        )}
+                      </TableCell>
+                      {count ? <RowChevron /> : <TableCell />}
+                    </TableRow>
+                  );
+                })}
+            </TableBody>
+          </Table>
+        </TableCard>
       </section>
     </PageFrame>
   );
