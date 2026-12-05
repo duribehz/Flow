@@ -15,6 +15,7 @@ import type {
   AcceptTransfer,
   ApiError,
   CreateTransfer,
+  DeleteTransfersTransferId200,
   GetTransferBranches200,
   GetTransfers200,
   GetTransfersParams,
@@ -347,6 +348,101 @@ export const useGetTransfersTransferId = <TError = ApiError>(
   const swrFn = () => getTransfersTransferId(transferId, requestOptions);
 
   const query = useSwr<Awaited<ReturnType<typeof swrFn>>, TError>(swrKey, swrFn, swrOptions);
+
+  return {
+    swrKey,
+    ...query,
+  };
+};
+export type deleteTransfersTransferIdResponse200 = {
+  data: DeleteTransfersTransferId200;
+  status: 200;
+};
+
+export type deleteTransfersTransferIdResponse400 = {
+  data: ApiError;
+  status: 400;
+};
+
+export type deleteTransfersTransferIdResponse403 = {
+  data: ApiError;
+  status: 403;
+};
+
+export type deleteTransfersTransferIdResponse404 = {
+  data: ApiError;
+  status: 404;
+};
+
+export type deleteTransfersTransferIdResponseSuccess = deleteTransfersTransferIdResponse200 & {
+  headers: Headers;
+};
+export type deleteTransfersTransferIdResponseError = (
+  | deleteTransfersTransferIdResponse400
+  | deleteTransfersTransferIdResponse403
+  | deleteTransfersTransferIdResponse404
+) & {
+  headers: Headers;
+};
+
+export type deleteTransfersTransferIdResponse =
+  | deleteTransfersTransferIdResponseSuccess
+  | deleteTransfersTransferIdResponseError;
+
+export const getDeleteTransfersTransferIdUrl = (transferId: string) => {
+  return `/v1/transfers/${transferId}`;
+};
+
+/**
+ * @summary Delete a transfer with its stock movements (admins only)
+ */
+export const deleteTransfersTransferId = async (
+  transferId: string,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<deleteTransfersTransferIdResponse> => {
+  return apiClient<deleteTransfersTransferIdResponse>(getDeleteTransfersTransferIdUrl(transferId), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteTransfersTransferIdMutationFetcher = (
+  transferId: string,
+  options?: SecondParameter<typeof apiClient>,
+) => {
+  return (_: Key, __: { arg: Arguments }) => {
+    return deleteTransfersTransferId(transferId, options);
+  };
+};
+export const getDeleteTransfersTransferIdMutationKey = (transferId: string) =>
+  [`/v1/transfers/${transferId}`] as const;
+
+export type DeleteTransfersTransferIdMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteTransfersTransferId>>
+>;
+
+/**
+ * @summary Delete a transfer with its stock movements (admins only)
+ */
+export const useDeleteTransfersTransferId = <TError = ApiError>(
+  transferId: string,
+  options?: {
+    swr?: SWRMutationConfiguration<
+      Awaited<ReturnType<typeof deleteTransfersTransferId>>,
+      TError,
+      Key,
+      Arguments,
+      Awaited<ReturnType<typeof deleteTransfersTransferId>>
+    > & { swrKey?: string };
+    request?: SecondParameter<typeof apiClient>;
+  },
+) => {
+  const { swr: swrOptions, request: requestOptions } = options ?? {};
+
+  const swrKey = swrOptions?.swrKey ?? getDeleteTransfersTransferIdMutationKey(transferId);
+  const swrFn = getDeleteTransfersTransferIdMutationFetcher(transferId, requestOptions);
+
+  const query = useSWRMutation(swrKey, swrFn, swrOptions);
 
   return {
     swrKey,

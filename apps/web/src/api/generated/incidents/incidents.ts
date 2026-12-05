@@ -6,7 +6,7 @@
  * OpenAPI spec version: 1.0.0
  */
 import useSwr from "swr";
-import type { Key, SWRConfiguration } from "swr";
+import type { Arguments, Key, SWRConfiguration } from "swr";
 
 import useSWRMutation from "swr/mutation";
 import type { SWRMutationConfiguration } from "swr/mutation";
@@ -14,6 +14,7 @@ import type { SWRMutationConfiguration } from "swr/mutation";
 import type {
   ApiError,
   CreateIncident,
+  DeleteIncidentsIncidentId200,
   GetIncidents200,
   GetIncidentsIncidentId200,
   GetIncidentsParams,
@@ -398,6 +399,101 @@ export const usePatchIncidentsIncidentId = <TError = ApiError>(
 
   const swrKey = swrOptions?.swrKey ?? getPatchIncidentsIncidentIdMutationKey(incidentId);
   const swrFn = getPatchIncidentsIncidentIdMutationFetcher(incidentId, requestOptions);
+
+  const query = useSWRMutation(swrKey, swrFn, swrOptions);
+
+  return {
+    swrKey,
+    ...query,
+  };
+};
+export type deleteIncidentsIncidentIdResponse200 = {
+  data: DeleteIncidentsIncidentId200;
+  status: 200;
+};
+
+export type deleteIncidentsIncidentIdResponse400 = {
+  data: ApiError;
+  status: 400;
+};
+
+export type deleteIncidentsIncidentIdResponse403 = {
+  data: ApiError;
+  status: 403;
+};
+
+export type deleteIncidentsIncidentIdResponse404 = {
+  data: ApiError;
+  status: 404;
+};
+
+export type deleteIncidentsIncidentIdResponseSuccess = deleteIncidentsIncidentIdResponse200 & {
+  headers: Headers;
+};
+export type deleteIncidentsIncidentIdResponseError = (
+  | deleteIncidentsIncidentIdResponse400
+  | deleteIncidentsIncidentIdResponse403
+  | deleteIncidentsIncidentIdResponse404
+) & {
+  headers: Headers;
+};
+
+export type deleteIncidentsIncidentIdResponse =
+  | deleteIncidentsIncidentIdResponseSuccess
+  | deleteIncidentsIncidentIdResponseError;
+
+export const getDeleteIncidentsIncidentIdUrl = (incidentId: string) => {
+  return `/v1/incidents/${incidentId}`;
+};
+
+/**
+ * @summary Delete an incident (admins only)
+ */
+export const deleteIncidentsIncidentId = async (
+  incidentId: string,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<deleteIncidentsIncidentIdResponse> => {
+  return apiClient<deleteIncidentsIncidentIdResponse>(getDeleteIncidentsIncidentIdUrl(incidentId), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteIncidentsIncidentIdMutationFetcher = (
+  incidentId: string,
+  options?: SecondParameter<typeof apiClient>,
+) => {
+  return (_: Key, __: { arg: Arguments }) => {
+    return deleteIncidentsIncidentId(incidentId, options);
+  };
+};
+export const getDeleteIncidentsIncidentIdMutationKey = (incidentId: string) =>
+  [`/v1/incidents/${incidentId}`] as const;
+
+export type DeleteIncidentsIncidentIdMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteIncidentsIncidentId>>
+>;
+
+/**
+ * @summary Delete an incident (admins only)
+ */
+export const useDeleteIncidentsIncidentId = <TError = ApiError>(
+  incidentId: string,
+  options?: {
+    swr?: SWRMutationConfiguration<
+      Awaited<ReturnType<typeof deleteIncidentsIncidentId>>,
+      TError,
+      Key,
+      Arguments,
+      Awaited<ReturnType<typeof deleteIncidentsIncidentId>>
+    > & { swrKey?: string };
+    request?: SecondParameter<typeof apiClient>;
+  },
+) => {
+  const { swr: swrOptions, request: requestOptions } = options ?? {};
+
+  const swrKey = swrOptions?.swrKey ?? getDeleteIncidentsIncidentIdMutationKey(incidentId);
+  const swrFn = getDeleteIncidentsIncidentIdMutationFetcher(incidentId, requestOptions);
 
   const query = useSWRMutation(swrKey, swrFn, swrOptions);
 

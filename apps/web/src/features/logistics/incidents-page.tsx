@@ -1,8 +1,13 @@
 import { useNavigate } from "@tanstack/react-router";
 import { AlertTriangle } from "lucide-react";
 
-import { useGetIncidents } from "@/api/generated/incidents/incidents";
+import { deleteIncidentsIncidentId, useGetIncidents } from "@/api/generated/incidents/incidents";
 import { ApiError } from "@/api/http-client";
+import {
+  DeleteColumnHead,
+  DeleteRowCell,
+  useCanDeleteOperations,
+} from "@/components/operational/delete-row-button";
 import { RowChevron, RowChevronHead, TableCard } from "@/components/operational/data-table";
 import { PageFrame, PageHeader } from "@/components/operational/page-header";
 import { StatusBadge } from "@/components/operational/status-badge";
@@ -20,6 +25,7 @@ import { EmptyState, ErrorState, incidentTypeLabels, LoadingState } from "./logi
 export function IncidentsPage() {
   const navigate = useNavigate();
   const query = useGetIncidents<ApiError>();
+  const canDelete = useCanDeleteOperations();
   const incidents = query.data?.status === 200 ? query.data.data.data : [];
 
   return (
@@ -48,6 +54,7 @@ export function IncidentsPage() {
                 <TableHead className="hidden md:table-cell">Descripción</TableHead>
                 <TableHead className="hidden sm:table-cell">Reportada</TableHead>
                 <TableHead>Estado</TableHead>
+                {canDelete && <DeleteColumnHead />}
                 <RowChevronHead />
               </TableRow>
             </TableHeader>
@@ -81,6 +88,17 @@ export function IncidentsPage() {
                   <TableCell>
                     <StatusBadge status={incident.status} />
                   </TableCell>
+                  {canDelete && (
+                    <DeleteRowCell
+                      label={`Borrar incidencia ${incident.incidentNumber}`}
+                      title={`¿Borrar la incidencia ${incident.incidentNumber}?`}
+                      description="Se borrará la incidencia."
+                      onDelete={async () => {
+                        await deleteIncidentsIncidentId(incident.id);
+                        await query.mutate();
+                      }}
+                    />
+                  )}
                   <RowChevron />
                 </TableRow>
               ))}

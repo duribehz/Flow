@@ -6,6 +6,7 @@ import { branchesRouter } from "./modules/branches/branches.router.js";
 import { categoriesRouter } from "./modules/categories/categories.router.js";
 import { authRouter } from "./modules/auth/auth.router.js";
 import { inventoryRouter } from "./modules/inventory/inventory.router.js";
+import { operationsRouter } from "./modules/operations/operations.router.js";
 import { incidentsRouter } from "./modules/receipts/incidents.router.js";
 import { receiptsRouter } from "./modules/receipts/receipts.router.js";
 import { replenishmentsRouter } from "./modules/replenishments/replenishments.router.js";
@@ -57,5 +58,6 @@ app.route("/v1/units", unitsRouter);
 app.route("/v1/usage-purposes", usagePurposesRouter);
 
 app.route("/v1", inventoryRouter);
+app.route("/v1", operationsRouter);
 
 configureOpenApi(app);

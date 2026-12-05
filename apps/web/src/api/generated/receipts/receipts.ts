@@ -14,6 +14,7 @@ import type { SWRMutationConfiguration } from "swr/mutation";
 import type {
   ApiError,
   CreateReceipt,
+  DeleteReceiptsReceiptId200,
   GetReceipts200,
   GetReceiptsParams,
   GetReceiptsReceiptId200,
@@ -416,6 +417,101 @@ export const usePatchReceiptsReceiptId = <TError = ApiError>(
 
   const swrKey = swrOptions?.swrKey ?? getPatchReceiptsReceiptIdMutationKey(receiptId);
   const swrFn = getPatchReceiptsReceiptIdMutationFetcher(receiptId, requestOptions);
+
+  const query = useSWRMutation(swrKey, swrFn, swrOptions);
+
+  return {
+    swrKey,
+    ...query,
+  };
+};
+export type deleteReceiptsReceiptIdResponse200 = {
+  data: DeleteReceiptsReceiptId200;
+  status: 200;
+};
+
+export type deleteReceiptsReceiptIdResponse400 = {
+  data: ApiError;
+  status: 400;
+};
+
+export type deleteReceiptsReceiptIdResponse403 = {
+  data: ApiError;
+  status: 403;
+};
+
+export type deleteReceiptsReceiptIdResponse404 = {
+  data: ApiError;
+  status: 404;
+};
+
+export type deleteReceiptsReceiptIdResponseSuccess = deleteReceiptsReceiptIdResponse200 & {
+  headers: Headers;
+};
+export type deleteReceiptsReceiptIdResponseError = (
+  | deleteReceiptsReceiptIdResponse400
+  | deleteReceiptsReceiptIdResponse403
+  | deleteReceiptsReceiptIdResponse404
+) & {
+  headers: Headers;
+};
+
+export type deleteReceiptsReceiptIdResponse =
+  | deleteReceiptsReceiptIdResponseSuccess
+  | deleteReceiptsReceiptIdResponseError;
+
+export const getDeleteReceiptsReceiptIdUrl = (receiptId: string) => {
+  return `/v1/receipts/${receiptId}`;
+};
+
+/**
+ * @summary Delete a receipt with its incidents and stock movements (admins only)
+ */
+export const deleteReceiptsReceiptId = async (
+  receiptId: string,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<deleteReceiptsReceiptIdResponse> => {
+  return apiClient<deleteReceiptsReceiptIdResponse>(getDeleteReceiptsReceiptIdUrl(receiptId), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteReceiptsReceiptIdMutationFetcher = (
+  receiptId: string,
+  options?: SecondParameter<typeof apiClient>,
+) => {
+  return (_: Key, __: { arg: Arguments }) => {
+    return deleteReceiptsReceiptId(receiptId, options);
+  };
+};
+export const getDeleteReceiptsReceiptIdMutationKey = (receiptId: string) =>
+  [`/v1/receipts/${receiptId}`] as const;
+
+export type DeleteReceiptsReceiptIdMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteReceiptsReceiptId>>
+>;
+
+/**
+ * @summary Delete a receipt with its incidents and stock movements (admins only)
+ */
+export const useDeleteReceiptsReceiptId = <TError = ApiError>(
+  receiptId: string,
+  options?: {
+    swr?: SWRMutationConfiguration<
+      Awaited<ReturnType<typeof deleteReceiptsReceiptId>>,
+      TError,
+      Key,
+      Arguments,
+      Awaited<ReturnType<typeof deleteReceiptsReceiptId>>
+    > & { swrKey?: string };
+    request?: SecondParameter<typeof apiClient>;
+  },
+) => {
+  const { swr: swrOptions, request: requestOptions } = options ?? {};
+
+  const swrKey = swrOptions?.swrKey ?? getDeleteReceiptsReceiptIdMutationKey(receiptId);
+  const swrFn = getDeleteReceiptsReceiptIdMutationFetcher(receiptId, requestOptions);
 
   const query = useSWRMutation(swrKey, swrFn, swrOptions);
 

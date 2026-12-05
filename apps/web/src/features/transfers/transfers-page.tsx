@@ -5,6 +5,7 @@ import { useGetAuthMe } from "@/api/generated/authentication/authentication";
 import { useGetInventorySupplies } from "@/api/generated/inventory/inventory";
 import {
   useGetTransferBranches,
+  deleteTransfersTransferId,
   useGetTransfers,
   usePostTransfers,
   usePostTransfersTransferIdAccept,
@@ -13,6 +14,11 @@ import {
 import type { Transfer } from "@/api/generated/models";
 import { ApiError } from "@/api/http-client";
 import { TableCard, TableToolbar } from "@/components/operational/data-table";
+import {
+  DeleteColumnHead,
+  DeleteRowCell,
+  useCanDeleteOperations,
+} from "@/components/operational/delete-row-button";
 import { PageFrame, PageHeader } from "@/components/operational/page-header";
 import { StatusBadge } from "@/components/operational/status-badge";
 import { Button } from "@/components/ui/button";
@@ -43,6 +49,7 @@ export function TransfersPage() {
   const currentUserQuery = useGetAuthMe<ApiError>();
   const branchesQuery = useGetTransferBranches<ApiError>();
   const suppliesQuery = useGetInventorySupplies<ApiError>();
+  const canDelete = useCanDeleteOperations();
   const transfersQuery = useGetTransfers({ direction }, { swr: { revalidateOnFocus: true } });
   const currentUser =
     currentUserQuery.data?.status === 200 ? currentUserQuery.data.data.data : null;
@@ -131,6 +138,7 @@ export function TransfersPage() {
                 <TableHead className="w-px">
                   <span className="sr-only">Acciones</span>
                 </TableHead>
+                {canDelete && <DeleteColumnHead />}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -143,6 +151,7 @@ export function TransfersPage() {
                     currentUser?.role === "manager" ? currentUser.branch?.id : undefined
                   }
                   onAccepted={() => transfersQuery.mutate()}
+                  canDelete={canDelete}
                 />
               ))}
             </TableBody>
@@ -171,11 +180,13 @@ function TransferCard({
   direction,
   currentBranchId,
   onAccepted,
+  canDelete,
 }: {
   transfer: Transfer;
   direction: TransferDirection;
   currentBranchId?: string;
   onAccepted: () => Promise<unknown>;
+  canDelete: boolean;
 }) {
   // Managers only accept transfers whose destination is their own branch.
   const canAccept =
@@ -272,10 +283,21 @@ function TransferCard({
             )}
           </div>
         </TableCell>
+        {canDelete && (
+          <DeleteRowCell
+            label={`Borrar transferencia ${transfer.transferNumber}`}
+            title={`¿Borrar la transferencia ${transfer.transferNumber}?`}
+            description="Se borrarán la transferencia y sus movimientos de inventario en ambas sucursales."
+            onDelete={async () => {
+              await deleteTransfersTransferId(transfer.id);
+              await onAccepted();
+            }}
+          />
+        )}
       </TableRow>
       {error && (
         <TableRow className="hover:bg-transparent">
-          <TableCell colSpan={7} className="text-sm font-medium text-destructive">
+          <TableCell colSpan={canDelete ? 8 : 7} className="text-sm font-medium text-destructive">
             {error}
           </TableCell>
         </TableRow>

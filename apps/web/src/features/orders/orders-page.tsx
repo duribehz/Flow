@@ -2,11 +2,17 @@ import { useNavigate } from "@tanstack/react-router";
 import { ClipboardList, Loader2, RefreshCw } from "lucide-react";
 
 import {
+  deleteReplenishmentsReplenishmentId,
   useGetDraftReplenishments,
   useGetReplenishments,
 } from "@/api/generated/replenishments/replenishments";
 import { useGetShipments } from "@/api/generated/shipments/shipments";
 import { ApiError } from "@/api/http-client";
+import {
+  DeleteColumnHead,
+  DeleteRowCell,
+  useCanDeleteOperations,
+} from "@/components/operational/delete-row-button";
 import { RowChevron, RowChevronHead, TableCard } from "@/components/operational/data-table";
 import { PageFrame, PageHeader } from "@/components/operational/page-header";
 import { StatusBadge } from "@/components/operational/status-badge";
@@ -37,6 +43,7 @@ export function OrdersPage() {
   const draftsQuery = useGetDraftReplenishments<ApiError>();
   const submittedQuery = useGetReplenishments<ApiError>();
   const shipmentsQuery = useGetShipments<ApiError>();
+  const canDelete = useCanDeleteOperations();
   const drafts = draftsQuery.data?.status === 200 ? draftsQuery.data.data.data : [];
   const submitted = submittedQuery.data?.status === 200 ? submittedQuery.data.data.data : [];
   const shipments = shipmentsQuery.data?.status === 200 ? shipmentsQuery.data.data.data : [];
@@ -121,6 +128,7 @@ export function OrdersPage() {
                   <TableHead>Solicitó</TableHead>
                   <TableHead>Actualizado</TableHead>
                   <TableHead>Etapa</TableHead>
+                  {canDelete && <DeleteColumnHead />}
                   <RowChevronHead />
                 </TableRow>
               </TableHeader>
@@ -149,6 +157,17 @@ export function OrdersPage() {
                     <TableCell>
                       <StatusBadge status={order.status} />
                     </TableCell>
+                    {canDelete && (
+                      <DeleteRowCell
+                        label={`Borrar pedido ${order.shipmentNumber ?? order.requestNumber}`}
+                        title={`¿Borrar el pedido ${order.shipmentNumber ?? order.requestNumber}?`}
+                        description="Se borrarán el pedido y sus envíos, recepciones e incidencias."
+                        onDelete={async () => {
+                          await deleteReplenishmentsReplenishmentId(order.id);
+                          await Promise.all(queries.map((query) => query.mutate()));
+                        }}
+                      />
+                    )}
                     <RowChevron />
                   </TableRow>
                 ))}

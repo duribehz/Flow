@@ -1,7 +1,12 @@
 import { useNavigate } from "@tanstack/react-router";
 
-import { useGetReceipts } from "@/api/generated/receipts/receipts";
+import { deleteReceiptsReceiptId, useGetReceipts } from "@/api/generated/receipts/receipts";
 import { ApiError } from "@/api/http-client";
+import {
+  DeleteColumnHead,
+  DeleteRowCell,
+  useCanDeleteOperations,
+} from "@/components/operational/delete-row-button";
 import { RowChevron, RowChevronHead, TableCard } from "@/components/operational/data-table";
 import { PageFrame, PageHeader } from "@/components/operational/page-header";
 import { StatusBadge } from "@/components/operational/status-badge";
@@ -19,6 +24,7 @@ import { EmptyState, ErrorState, LoadingState } from "./logistics-ui";
 export function ReceiptsPage() {
   const navigate = useNavigate();
   const query = useGetReceipts<ApiError>();
+  const canDelete = useCanDeleteOperations();
   const receipts = query.data?.status === 200 ? query.data.data.data : [];
 
   return (
@@ -47,6 +53,7 @@ export function ReceiptsPage() {
                 <TableHead>Fecha operativa</TableHead>
                 <TableHead className="hidden md:table-cell">Iniciada</TableHead>
                 <TableHead>Estado</TableHead>
+                {canDelete && <DeleteColumnHead />}
                 <RowChevronHead />
               </TableRow>
             </TableHeader>
@@ -73,6 +80,17 @@ export function ReceiptsPage() {
                   <TableCell>
                     <StatusBadge status={receipt.status} />
                   </TableCell>
+                  {canDelete && (
+                    <DeleteRowCell
+                      label={`Borrar recepción ${receipt.receiptNumber}`}
+                      title={`¿Borrar la recepción ${receipt.receiptNumber}?`}
+                      description="Se borrarán la recepción, sus incidencias y la entrada de inventario que registró."
+                      onDelete={async () => {
+                        await deleteReceiptsReceiptId(receipt.id);
+                        await query.mutate();
+                      }}
+                    />
+                  )}
                   <RowChevron />
                 </TableRow>
               ))}

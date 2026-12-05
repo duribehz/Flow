@@ -25,6 +25,9 @@ function appForRole(role: "manager" | "admin" | "super_admin") {
   app.post("/v1/supplies", (context) => context.text("created"));
   app.get("/v1/orders", (context) => context.text("orders"));
   app.get("/v1/users", (context) => context.text("users"));
+  app.delete("/v1/inventory-days/:dayId", (context) => context.text("deleted"));
+  app.delete("/v1/receipts/:receiptId", (context) => context.text("deleted"));
+  app.delete("/v1/transfers/:transferId", (context) => context.text("deleted"));
   return app;
 }
 
@@ -49,6 +52,24 @@ describe("role authorization", () => {
     const create = await app.request("/v1/supplies", { method: "POST" });
 
     expect(create.status).toBe(403);
+  });
+
+  test("never lets managers delete operational records", async () => {
+    const app = appForRole("manager");
+    const id = "20000000-0000-4000-8000-000000000001";
+    for (const path of [`/v1/inventory-days/${id}`, `/v1/receipts/${id}`, `/v1/transfers/${id}`]) {
+      const response = await app.request(path, { method: "DELETE" });
+      expect(response.status).toBe(403);
+    }
+  });
+
+  test("lets administrators delete operational records", async () => {
+    const app = appForRole("admin");
+    const response = await app.request("/v1/receipts/20000000-0000-4000-8000-000000000001", {
+      method: "DELETE",
+    });
+
+    expect(response.status).toBe(200);
   });
 
   test("allows administrators everywhere except user administration", async () => {

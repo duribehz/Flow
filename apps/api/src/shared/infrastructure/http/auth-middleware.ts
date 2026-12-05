@@ -100,6 +100,11 @@ export const authorizeRoleRoutes: MiddlewareHandler<State> = async (context, nex
     return next();
   }
 
+  // Managers never delete anything; deleting operational records is reserved for admins.
+  if (context.req.method === "DELETE") {
+    return context.json({ error: { code: "FORBIDDEN", message: "Insufficient permissions" } }, 403);
+  }
+
   const managerAllowed =
     (path === "/v1/branches" && context.req.method === "GET") ||
     (path === "/v1/inventory/supplies" && context.req.method === "GET") ||

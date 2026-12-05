@@ -14,6 +14,7 @@ import type { SWRMutationConfiguration } from "swr/mutation";
 import type {
   AddReplenishmentItem,
   ApiError,
+  DeleteReplenishmentsReplenishmentId200,
   DeleteReplenishmentsReplenishmentIdItemsItemId200,
   GetDraftReplenishments200,
   GetReplenishments200,
@@ -343,6 +344,109 @@ export const usePatchReplenishmentsReplenishmentId = <TError = ApiError>(
   const swrKey =
     swrOptions?.swrKey ?? getPatchReplenishmentsReplenishmentIdMutationKey(replenishmentId);
   const swrFn = getPatchReplenishmentsReplenishmentIdMutationFetcher(
+    replenishmentId,
+    requestOptions,
+  );
+
+  const query = useSWRMutation(swrKey, swrFn, swrOptions);
+
+  return {
+    swrKey,
+    ...query,
+  };
+};
+export type deleteReplenishmentsReplenishmentIdResponse200 = {
+  data: DeleteReplenishmentsReplenishmentId200;
+  status: 200;
+};
+
+export type deleteReplenishmentsReplenishmentIdResponse400 = {
+  data: ApiError;
+  status: 400;
+};
+
+export type deleteReplenishmentsReplenishmentIdResponse403 = {
+  data: ApiError;
+  status: 403;
+};
+
+export type deleteReplenishmentsReplenishmentIdResponse404 = {
+  data: ApiError;
+  status: 404;
+};
+
+export type deleteReplenishmentsReplenishmentIdResponseSuccess =
+  deleteReplenishmentsReplenishmentIdResponse200 & {
+    headers: Headers;
+  };
+export type deleteReplenishmentsReplenishmentIdResponseError = (
+  | deleteReplenishmentsReplenishmentIdResponse400
+  | deleteReplenishmentsReplenishmentIdResponse403
+  | deleteReplenishmentsReplenishmentIdResponse404
+) & {
+  headers: Headers;
+};
+
+export type deleteReplenishmentsReplenishmentIdResponse =
+  | deleteReplenishmentsReplenishmentIdResponseSuccess
+  | deleteReplenishmentsReplenishmentIdResponseError;
+
+export const getDeleteReplenishmentsReplenishmentIdUrl = (replenishmentId: string) => {
+  return `/v1/replenishments/${replenishmentId}`;
+};
+
+/**
+ * @summary Delete an order with its shipments, receipts and incidents (admins only)
+ */
+export const deleteReplenishmentsReplenishmentId = async (
+  replenishmentId: string,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<deleteReplenishmentsReplenishmentIdResponse> => {
+  return apiClient<deleteReplenishmentsReplenishmentIdResponse>(
+    getDeleteReplenishmentsReplenishmentIdUrl(replenishmentId),
+    {
+      ...options,
+      method: "DELETE",
+    },
+  );
+};
+
+export const getDeleteReplenishmentsReplenishmentIdMutationFetcher = (
+  replenishmentId: string,
+  options?: SecondParameter<typeof apiClient>,
+) => {
+  return (_: Key, __: { arg: Arguments }) => {
+    return deleteReplenishmentsReplenishmentId(replenishmentId, options);
+  };
+};
+export const getDeleteReplenishmentsReplenishmentIdMutationKey = (replenishmentId: string) =>
+  [`/v1/replenishments/${replenishmentId}`] as const;
+
+export type DeleteReplenishmentsReplenishmentIdMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteReplenishmentsReplenishmentId>>
+>;
+
+/**
+ * @summary Delete an order with its shipments, receipts and incidents (admins only)
+ */
+export const useDeleteReplenishmentsReplenishmentId = <TError = ApiError>(
+  replenishmentId: string,
+  options?: {
+    swr?: SWRMutationConfiguration<
+      Awaited<ReturnType<typeof deleteReplenishmentsReplenishmentId>>,
+      TError,
+      Key,
+      Arguments,
+      Awaited<ReturnType<typeof deleteReplenishmentsReplenishmentId>>
+    > & { swrKey?: string };
+    request?: SecondParameter<typeof apiClient>;
+  },
+) => {
+  const { swr: swrOptions, request: requestOptions } = options ?? {};
+
+  const swrKey =
+    swrOptions?.swrKey ?? getDeleteReplenishmentsReplenishmentIdMutationKey(replenishmentId);
+  const swrFn = getDeleteReplenishmentsReplenishmentIdMutationFetcher(
     replenishmentId,
     requestOptions,
   );

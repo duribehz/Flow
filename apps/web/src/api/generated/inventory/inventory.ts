@@ -15,6 +15,7 @@ import type {
   ApiError,
   CreateInventoryCount,
   CreateInventoryDay,
+  DeleteInventoryDaysDayId200,
   GetInventoryCounts200,
   GetInventoryCountsCountId200,
   GetInventoryCountsParams,
@@ -451,6 +452,101 @@ export const useGetInventoryDaysDayId = <TError = ApiError>(
   const swrFn = () => getInventoryDaysDayId(dayId, requestOptions);
 
   const query = useSwr<Awaited<ReturnType<typeof swrFn>>, TError>(swrKey, swrFn, swrOptions);
+
+  return {
+    swrKey,
+    ...query,
+  };
+};
+export type deleteInventoryDaysDayIdResponse200 = {
+  data: DeleteInventoryDaysDayId200;
+  status: 200;
+};
+
+export type deleteInventoryDaysDayIdResponse400 = {
+  data: ApiError;
+  status: 400;
+};
+
+export type deleteInventoryDaysDayIdResponse403 = {
+  data: ApiError;
+  status: 403;
+};
+
+export type deleteInventoryDaysDayIdResponse404 = {
+  data: ApiError;
+  status: 404;
+};
+
+export type deleteInventoryDaysDayIdResponseSuccess = deleteInventoryDaysDayIdResponse200 & {
+  headers: Headers;
+};
+export type deleteInventoryDaysDayIdResponseError = (
+  | deleteInventoryDaysDayIdResponse400
+  | deleteInventoryDaysDayIdResponse403
+  | deleteInventoryDaysDayIdResponse404
+) & {
+  headers: Headers;
+};
+
+export type deleteInventoryDaysDayIdResponse =
+  | deleteInventoryDaysDayIdResponseSuccess
+  | deleteInventoryDaysDayIdResponseError;
+
+export const getDeleteInventoryDaysDayIdUrl = (dayId: string) => {
+  return `/v1/inventory-days/${dayId}`;
+};
+
+/**
+ * @summary Delete an inventory day, its counts and everything that depends on them (admins only)
+ */
+export const deleteInventoryDaysDayId = async (
+  dayId: string,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<deleteInventoryDaysDayIdResponse> => {
+  return apiClient<deleteInventoryDaysDayIdResponse>(getDeleteInventoryDaysDayIdUrl(dayId), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteInventoryDaysDayIdMutationFetcher = (
+  dayId: string,
+  options?: SecondParameter<typeof apiClient>,
+) => {
+  return (_: Key, __: { arg: Arguments }) => {
+    return deleteInventoryDaysDayId(dayId, options);
+  };
+};
+export const getDeleteInventoryDaysDayIdMutationKey = (dayId: string) =>
+  [`/v1/inventory-days/${dayId}`] as const;
+
+export type DeleteInventoryDaysDayIdMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteInventoryDaysDayId>>
+>;
+
+/**
+ * @summary Delete an inventory day, its counts and everything that depends on them (admins only)
+ */
+export const useDeleteInventoryDaysDayId = <TError = ApiError>(
+  dayId: string,
+  options?: {
+    swr?: SWRMutationConfiguration<
+      Awaited<ReturnType<typeof deleteInventoryDaysDayId>>,
+      TError,
+      Key,
+      Arguments,
+      Awaited<ReturnType<typeof deleteInventoryDaysDayId>>
+    > & { swrKey?: string };
+    request?: SecondParameter<typeof apiClient>;
+  },
+) => {
+  const { swr: swrOptions, request: requestOptions } = options ?? {};
+
+  const swrKey = swrOptions?.swrKey ?? getDeleteInventoryDaysDayIdMutationKey(dayId);
+  const swrFn = getDeleteInventoryDaysDayIdMutationFetcher(dayId, requestOptions);
+
+  const query = useSWRMutation(swrKey, swrFn, swrOptions);
 
   return {
     swrKey,

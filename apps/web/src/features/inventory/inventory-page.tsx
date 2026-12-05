@@ -5,12 +5,18 @@ import { CalendarDays, ClipboardList, Loader2, RefreshCw } from "lucide-react";
 import { useGetBranches } from "@/api/generated/branches/branches";
 import { useGetAuthMe } from "@/api/generated/authentication/authentication";
 import {
+  deleteInventoryDaysDayId,
   useGetInventoryCounts,
   useGetInventoryDays,
   usePostInventoryCounts,
   usePostInventoryDays,
 } from "@/api/generated/inventory/inventory";
 import { ApiError } from "@/api/http-client";
+import {
+  DeleteColumnHead,
+  DeleteRowCell,
+  useCanDeleteOperations,
+} from "@/components/operational/delete-row-button";
 import {
   RowChevron,
   RowChevronHead,
@@ -42,6 +48,7 @@ import { formatDate, formatDateTime, todayIsoDate } from "@/lib/operational-form
 export function InventoryPage() {
   const navigate = useNavigate();
   const meQuery = useGetAuthMe<ApiError>();
+  const canDelete = useCanDeleteOperations();
   const currentUser = meQuery.data?.status === 200 ? meQuery.data.data.data : undefined;
   const isManager = currentUser?.role === "manager";
   const [selectedBranchId, setSelectedBranchId] = useState("");
@@ -185,20 +192,24 @@ export function InventoryPage() {
                 <TableHead className="hidden md:table-cell">Sucursal</TableHead>
                 <TableHead className="hidden sm:table-cell">Día</TableHead>
                 <TableHead>Existencias</TableHead>
+                {canDelete && <DeleteColumnHead />}
                 <RowChevronHead />
               </TableRow>
             </TableHeader>
             <TableBody>
               {isLoading && (
                 <TableRow>
-                  <TableCell colSpan={5} className="h-40 text-center text-muted-foreground">
+                  <TableCell
+                    colSpan={canDelete ? 6 : 5}
+                    className="h-40 text-center text-muted-foreground"
+                  >
                     <Loader2 className="mx-auto mb-2 animate-spin" /> Cargando actividad...
                   </TableCell>
                 </TableRow>
               )}
               {!isLoading && loadError && (
                 <TableRow>
-                  <TableCell colSpan={5} className="h-40 text-center">
+                  <TableCell colSpan={canDelete ? 6 : 5} className="h-40 text-center">
                     <p className="font-medium">No pudimos cargar las existencias</p>
                     <p className="mt-1 text-sm text-muted-foreground">
                       {getApiErrorMessage(
@@ -212,7 +223,10 @@ export function InventoryPage() {
               )}
               {!isLoading && !loadError && days.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={5} className="h-44 text-center text-muted-foreground">
+                  <TableCell
+                    colSpan={canDelete ? 6 : 5}
+                    className="h-44 text-center text-muted-foreground"
+                  >
                     <CalendarDays className="mx-auto mb-3 size-7" />
                     No hay días operativos para mostrar.
                   </TableCell>
@@ -261,6 +275,17 @@ export function InventoryPage() {
                           </>
                         )}
                       </TableCell>
+                      {canDelete && (
+                        <DeleteRowCell
+                          label={`Borrar existencias del ${formatDate(day.businessDate)}`}
+                          title={`¿Borrar el día ${formatDate(day.businessDate)}?`}
+                          description={`Se borrarán el día de ${branchNames.get(day.branchId) ?? "la sucursal"}, sus existencias y todo lo que depende de ellas: pedidos, envíos, recepciones, incidencias y transferencias aceptadas ese día.`}
+                          onDelete={async () => {
+                            await deleteInventoryDaysDayId(day.id);
+                            await Promise.all([daysQuery.mutate(), countsQuery.mutate()]);
+                          }}
+                        />
+                      )}
                       {count ? <RowChevron /> : <TableCell />}
                     </TableRow>
                   );
