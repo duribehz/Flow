@@ -11,7 +11,14 @@ import type { Key, SWRConfiguration } from "swr";
 import useSWRMutation from "swr/mutation";
 import type { SWRMutationConfiguration } from "swr/mutation";
 
-import type { ApiError, CreateCategory, GetCategories200, PostCategories201 } from "../models";
+import type {
+  ApiError,
+  CreateCategory,
+  GetCategories200,
+  PatchCategoriesCategoryId200,
+  PostCategories201,
+  UpdateCategory,
+} from "../models";
 
 import { apiClient } from "../../http-client";
 
@@ -162,6 +169,123 @@ export const usePostCategories = <TError = ApiError>(options?: {
 
   const swrKey = swrOptions?.swrKey ?? getPostCategoriesMutationKey();
   const swrFn = getPostCategoriesMutationFetcher(requestOptions);
+
+  const query = useSWRMutation(swrKey, swrFn, swrOptions);
+
+  return {
+    swrKey,
+    ...query,
+  };
+};
+export type patchCategoriesCategoryIdResponse200 = {
+  data: PatchCategoriesCategoryId200;
+  status: 200;
+};
+
+export type patchCategoriesCategoryIdResponse400 = {
+  data: ApiError;
+  status: 400;
+};
+
+export type patchCategoriesCategoryIdResponse404 = {
+  data: ApiError;
+  status: 404;
+};
+
+export type patchCategoriesCategoryIdResponse409 = {
+  data: ApiError;
+  status: 409;
+};
+
+export type patchCategoriesCategoryIdResponseSuccess = patchCategoriesCategoryIdResponse200 & {
+  headers: Headers;
+};
+export type patchCategoriesCategoryIdResponseError = (
+  | patchCategoriesCategoryIdResponse400
+  | patchCategoriesCategoryIdResponse404
+  | patchCategoriesCategoryIdResponse409
+) & {
+  headers: Headers;
+};
+
+export type patchCategoriesCategoryIdResponse =
+  | patchCategoriesCategoryIdResponseSuccess
+  | patchCategoriesCategoryIdResponseError;
+
+export const getPatchCategoriesCategoryIdUrl = (categoryId: string) => {
+  return `/v1/categories/${categoryId}`;
+};
+
+/**
+ * @summary Rename a category
+ */
+export const patchCategoriesCategoryId = async (
+  categoryId: string,
+  updateCategory: UpdateCategory,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<patchCategoriesCategoryIdResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return apiClient<patchCategoriesCategoryIdResponse>(getPatchCategoriesCategoryIdUrl(categoryId), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(updateCategory),
+  });
+};
+
+export const getPatchCategoriesCategoryIdMutationFetcher = (
+  categoryId: string,
+  options?: SecondParameter<typeof apiClient>,
+) => {
+  return (_: Key, { arg }: { arg: UpdateCategory }) => {
+    return patchCategoriesCategoryId(categoryId, arg, options);
+  };
+};
+export const getPatchCategoriesCategoryIdMutationKey = (categoryId: string) =>
+  [`/v1/categories/${categoryId}`] as const;
+
+export type PatchCategoriesCategoryIdMutationResult = NonNullable<
+  Awaited<ReturnType<typeof patchCategoriesCategoryId>>
+>;
+
+/**
+ * @summary Rename a category
+ */
+export const usePatchCategoriesCategoryId = <TError = ApiError>(
+  categoryId: string,
+  options?: {
+    swr?: SWRMutationConfiguration<
+      Awaited<ReturnType<typeof patchCategoriesCategoryId>>,
+      TError,
+      Key,
+      UpdateCategory,
+      Awaited<ReturnType<typeof patchCategoriesCategoryId>>
+    > & { swrKey?: string };
+    request?: SecondParameter<typeof apiClient>;
+  },
+) => {
+  const { swr: swrOptions, request: requestOptions } = options ?? {};
+
+  const swrKey = swrOptions?.swrKey ?? getPatchCategoriesCategoryIdMutationKey(categoryId);
+  const swrFn = getPatchCategoriesCategoryIdMutationFetcher(categoryId, requestOptions);
 
   const query = useSWRMutation(swrKey, swrFn, swrOptions);
 

@@ -3,9 +3,14 @@ import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { errorSchema } from "@/shared/infrastructure/http/contracts.js";
 import type { State } from "@/shared/infrastructure/http/state.js";
 import { categoryDtoSchema } from "./categories.dto.js";
-import { createCategoryDtoSchema } from "./categories.dto.js";
+import {
+  categoryIdParamsDto,
+  createCategoryDtoSchema,
+  updateCategoryDtoSchema,
+} from "./categories.dto.js";
 import { createCategoryUseCase } from "./use-cases/create-category.usecase.js";
 import { getCategoriesUseCase } from "./use-cases/get-categories.usecase.js";
+import { updateCategoryUseCase } from "./use-cases/update-category.usecase.js";
 
 export const categoriesRouter = new OpenAPIHono<State>({
   defaultHook: (result, ctx) => {
@@ -70,5 +75,45 @@ categoriesRouter.openapi(
     const input = ctx.req.valid("json");
     const category = await createCategoryUseCase(input, ctx.get("db"));
     return ctx.json({ data: category }, 201);
+  },
+);
+
+categoriesRouter.openapi(
+  createRoute({
+    method: "patch",
+    path: "/{categoryId}",
+    operationId: "patchCategoriesCategoryId",
+    tags: ["Categories"],
+    summary: "Rename a category",
+    request: {
+      params: categoryIdParamsDto,
+      body: {
+        required: true,
+        content: { "application/json": { schema: updateCategoryDtoSchema } },
+      },
+    },
+    responses: {
+      200: {
+        description: "Category updated",
+        content: { "application/json": { schema: z.object({ data: categoryDtoSchema }) } },
+      },
+      400: {
+        description: "Invalid request",
+        content: { "application/json": { schema: errorSchema } },
+      },
+      404: {
+        description: "Category not found",
+        content: { "application/json": { schema: errorSchema } },
+      },
+      409: {
+        description: "Category name already exists",
+        content: { "application/json": { schema: errorSchema } },
+      },
+    },
+  }),
+  async (ctx) => {
+    const { categoryId } = ctx.req.valid("param");
+    const category = await updateCategoryUseCase(categoryId, ctx.req.valid("json"), ctx.get("db"));
+    return ctx.json({ data: category }, 200);
   },
 );

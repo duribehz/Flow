@@ -25,7 +25,18 @@ const createSupplierUseCase = mock(async (input: CreateSupplierInput, _db: Execu
 
 mock.module("./use-cases/get-suppliers.usecase.js", () => ({ getSuppliersUseCase }));
 mock.module("./use-cases/get-supplier.usecase.js", () => ({ getSupplierUseCase }));
+const updateSupplierUseCase = mock(
+  async (supplierId: string, input: CreateSupplierInput, _db: Executor) => ({
+    ...supplier,
+    id: supplierId,
+    name: input.name,
+    phoneNumber: input.phoneNumber ?? null,
+    email: input.email ?? null,
+  }),
+);
+
 mock.module("./use-cases/create-supplier.usecase.js", () => ({ createSupplierUseCase }));
+mock.module("./use-cases/update-supplier.usecase.js", () => ({ updateSupplierUseCase }));
 
 const { suppliersRouter } = await import("./suppliers.router.js");
 
@@ -48,6 +59,7 @@ beforeEach(() => {
   getSuppliersUseCase.mockClear();
   getSupplierUseCase.mockClear();
   createSupplierUseCase.mockClear();
+  updateSupplierUseCase.mockClear();
 });
 
 describe("supplier routes", () => {
@@ -121,13 +133,40 @@ describe("supplier routes", () => {
     });
   });
 
+  test("updates a supplier with normalized input", async () => {
+    const response = await createTestApp().request(`/v1/suppliers/${supplier.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: "  Nuevo nombre  ", email: " VENTAS@NUEVO.EXAMPLE " }),
+    });
+
+    expect(response.status).toBe(200);
+    expect(updateSupplierUseCase.mock.calls[0]?.[0]).toBe(supplier.id);
+    expect(updateSupplierUseCase.mock.calls[0]?.[1]).toEqual({
+      name: "Nuevo nombre",
+      email: "ventas@nuevo.example",
+    });
+  });
+
+  test("rejects an empty supplier name on update", async () => {
+    const response = await createTestApp().request(`/v1/suppliers/${supplier.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: "  " }),
+    });
+
+    expect(response.status).toBe(400);
+    expect(updateSupplierUseCase).not.toHaveBeenCalled();
+  });
+
   test("publishes all operations in OpenAPI", async () => {
     const response = await createTestApp().request("/v1/openapi.json");
     const document = (await response.json()) as {
-      paths: Record<string, { get?: unknown; post?: unknown }>;
+      paths: Record<string, { get?: unknown; post?: unknown; patch?: unknown }>;
     };
 
     expect(response.status).toBe(200);
+    expect(document.paths["/v1/suppliers/{supplierId}"]?.patch).toBeDefined();
     expect(document.paths["/v1/suppliers"]?.get).toBeDefined();
     expect(document.paths["/v1/suppliers"]?.post).toBeDefined();
     expect(document.paths["/v1/suppliers/{supplierId}"]?.get).toBeDefined();

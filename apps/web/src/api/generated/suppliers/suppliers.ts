@@ -16,7 +16,9 @@ import type {
   CreateSupplier,
   GetSuppliers200,
   GetSuppliersSupplierId200,
+  PatchSuppliersSupplierId200,
   PostSuppliers201,
+  UpdateSupplier,
 } from "../models";
 
 import { apiClient } from "../../http-client";
@@ -248,6 +250,123 @@ export const useGetSuppliersSupplierId = <TError = ApiError>(
   const swrFn = () => getSuppliersSupplierId(supplierId, requestOptions);
 
   const query = useSwr<Awaited<ReturnType<typeof swrFn>>, TError>(swrKey, swrFn, swrOptions);
+
+  return {
+    swrKey,
+    ...query,
+  };
+};
+export type patchSuppliersSupplierIdResponse200 = {
+  data: PatchSuppliersSupplierId200;
+  status: 200;
+};
+
+export type patchSuppliersSupplierIdResponse400 = {
+  data: ApiError;
+  status: 400;
+};
+
+export type patchSuppliersSupplierIdResponse404 = {
+  data: ApiError;
+  status: 404;
+};
+
+export type patchSuppliersSupplierIdResponse409 = {
+  data: ApiError;
+  status: 409;
+};
+
+export type patchSuppliersSupplierIdResponseSuccess = patchSuppliersSupplierIdResponse200 & {
+  headers: Headers;
+};
+export type patchSuppliersSupplierIdResponseError = (
+  | patchSuppliersSupplierIdResponse400
+  | patchSuppliersSupplierIdResponse404
+  | patchSuppliersSupplierIdResponse409
+) & {
+  headers: Headers;
+};
+
+export type patchSuppliersSupplierIdResponse =
+  | patchSuppliersSupplierIdResponseSuccess
+  | patchSuppliersSupplierIdResponseError;
+
+export const getPatchSuppliersSupplierIdUrl = (supplierId: string) => {
+  return `/v1/suppliers/${supplierId}`;
+};
+
+/**
+ * @summary Update a supplier
+ */
+export const patchSuppliersSupplierId = async (
+  supplierId: string,
+  updateSupplier: UpdateSupplier,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<patchSuppliersSupplierIdResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return apiClient<patchSuppliersSupplierIdResponse>(getPatchSuppliersSupplierIdUrl(supplierId), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(updateSupplier),
+  });
+};
+
+export const getPatchSuppliersSupplierIdMutationFetcher = (
+  supplierId: string,
+  options?: SecondParameter<typeof apiClient>,
+) => {
+  return (_: Key, { arg }: { arg: UpdateSupplier }) => {
+    return patchSuppliersSupplierId(supplierId, arg, options);
+  };
+};
+export const getPatchSuppliersSupplierIdMutationKey = (supplierId: string) =>
+  [`/v1/suppliers/${supplierId}`] as const;
+
+export type PatchSuppliersSupplierIdMutationResult = NonNullable<
+  Awaited<ReturnType<typeof patchSuppliersSupplierId>>
+>;
+
+/**
+ * @summary Update a supplier
+ */
+export const usePatchSuppliersSupplierId = <TError = ApiError>(
+  supplierId: string,
+  options?: {
+    swr?: SWRMutationConfiguration<
+      Awaited<ReturnType<typeof patchSuppliersSupplierId>>,
+      TError,
+      Key,
+      UpdateSupplier,
+      Awaited<ReturnType<typeof patchSuppliersSupplierId>>
+    > & { swrKey?: string };
+    request?: SecondParameter<typeof apiClient>;
+  },
+) => {
+  const { swr: swrOptions, request: requestOptions } = options ?? {};
+
+  const swrKey = swrOptions?.swrKey ?? getPatchSuppliersSupplierIdMutationKey(supplierId);
+  const swrFn = getPatchSuppliersSupplierIdMutationFetcher(supplierId, requestOptions);
+
+  const query = useSWRMutation(swrKey, swrFn, swrOptions);
 
   return {
     swrKey,

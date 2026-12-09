@@ -11,6 +11,8 @@ export const createSupplierDto = z
   })
   .openapi("CreateSupplier");
 
+export const updateSupplierDto = createSupplierDto.openapi("UpdateSupplier");
+
 export const supplierDto = createSelectSchema(suppliers).openapi("Supplier");
 
 export const supplierIdParamsDto = z.object({

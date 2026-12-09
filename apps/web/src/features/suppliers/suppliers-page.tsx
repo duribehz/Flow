@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Plus, RefreshCw, Truck } from "lucide-react";
+import { Pencil, Plus, RefreshCw, Truck } from "lucide-react";
 
+import type { Supplier } from "@/api/generated/models";
 import { useGetSuppliers } from "@/api/generated/suppliers/suppliers";
 import { ApiError } from "@/api/http-client";
 import { TableCard } from "@/components/operational/data-table";
@@ -25,6 +26,7 @@ import { CreateSupplierDialog } from "./create-supplier-dialog";
 
 export function SuppliersPage() {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [editing, setEditing] = useState<Supplier>();
   const { data, error, isLoading, mutate } = useGetSuppliers<ApiError>();
   const suppliers = data?.data.data ?? [];
 
@@ -48,13 +50,16 @@ export function SuppliersPage() {
                 <TableHead>Nombre</TableHead>
                 <TableHead>Teléfono</TableHead>
                 <TableHead>Correo</TableHead>
+                <TableHead className="w-12">
+                  <span className="sr-only">Acciones</span>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {isLoading && <LoadingRows />}
               {!isLoading && error && (
                 <TableRow className="hover:bg-transparent">
-                  <TableCell colSpan={3} className="h-[280px] p-6">
+                  <TableCell colSpan={4} className="h-[280px] p-6">
                     <Empty>
                       <EmptyHeader>
                         <EmptyMedia variant="icon">
@@ -77,11 +82,22 @@ export function SuppliersPage() {
                     <TableCell className="font-medium">{supplier.name}</TableCell>
                     <TableCell>{supplier.phoneNumber ?? "No registrado"}</TableCell>
                     <TableCell>{supplier.email ?? "No registrado"}</TableCell>
+                    <TableCell className="w-12 text-right">
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={`Editar proveedor ${supplier.name}`}
+                        title="Editar"
+                        onClick={() => setEditing(supplier)}
+                      >
+                        <Pencil />
+                      </Button>
+                    </TableCell>
                   </TableRow>
                 ))}
               {!isLoading && !error && suppliers.length === 0 && (
                 <TableRow className="hover:bg-transparent">
-                  <TableCell colSpan={3} className="h-[280px] p-6">
+                  <TableCell colSpan={4} className="h-[280px] p-6">
                     <Empty>
                       <EmptyHeader>
                         <EmptyMedia variant="icon">
@@ -101,8 +117,16 @@ export function SuppliersPage() {
         </TableCard>
       </PageFrame>
 
-      {isCreateOpen && (
-        <CreateSupplierDialog onClose={() => setIsCreateOpen(false)} onCreated={() => mutate()} />
+      {(isCreateOpen || editing) && (
+        <CreateSupplierDialog
+          key={editing?.id ?? "new"}
+          supplier={editing}
+          onClose={() => {
+            setIsCreateOpen(false);
+            setEditing(undefined);
+          }}
+          onCreated={() => mutate()}
+        />
       )}
     </>
   );
@@ -111,7 +135,7 @@ export function SuppliersPage() {
 function LoadingRows() {
   return Array.from({ length: 4 }, (_, index) => (
     <TableRow key={index} className="hover:bg-transparent">
-      <TableCell colSpan={3}>
+      <TableCell colSpan={4}>
         <div className="h-4 w-full max-w-[720px] animate-pulse rounded bg-muted" />
       </TableCell>
     </TableRow>

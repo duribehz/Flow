@@ -1,13 +1,19 @@
 import { useState, type FormEvent } from "react";
 import { X } from "lucide-react";
 
-import { usePostCategories } from "@/api/generated/categories/categories";
+import {
+  patchCategoriesCategoryId,
+  usePostCategories,
+} from "@/api/generated/categories/categories";
+import type { Category } from "@/api/generated/models";
 import { ApiError } from "@/api/http-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useFormChanged } from "@/lib/use-form-changed";
 
 type CreateCategoryDialogProps = {
+  /** When given, the dialog renames this category instead of creating one. */
+  category?: Category;
   onClose: () => void;
   onCreated: () => Promise<unknown>;
 };
@@ -15,12 +21,16 @@ type CreateCategoryDialogProps = {
 const errorMessages: Record<string, string> = {
   VALIDATION_ERROR: "Ingresa un nombre válido para la categoría.",
   CATEGORY_NAME_CONFLICT: "Ya existe una categoría con ese nombre.",
+  CATEGORY_NOT_FOUND: "Esta categoría ya no existe.",
 };
 
-export function CreateCategoryDialog({ onClose, onCreated }: CreateCategoryDialogProps) {
+export function CreateCategoryDialog({ category, onClose, onCreated }: CreateCategoryDialogProps) {
   const formChange = useFormChanged();
   const [submissionError, setSubmissionError] = useState<string>();
-  const { trigger, isMutating } = usePostCategories<ApiError>();
+  const [isUpdating, setIsUpdating] = useState(false);
+  const create = usePostCategories<ApiError>();
+  const isMutating = create.isMutating || isUpdating;
+  const isEditing = Boolean(category);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -28,12 +38,21 @@ export function CreateCategoryDialog({ onClose, onCreated }: CreateCategoryDialo
 
     const formData = new FormData(event.currentTarget);
 
+    const name = String(formData.get("name") ?? "").trim();
+
     try {
-      await trigger({ name: String(formData.get("name") ?? "").trim() });
+      if (category) {
+        setIsUpdating(true);
+        await patchCategoriesCategoryId(category.id, { name });
+      } else {
+        await create.trigger({ name });
+      }
       await onCreated();
       onClose();
     } catch (error) {
       setSubmissionError(getErrorMessage(error));
+    } finally {
+      setIsUpdating(false);
     }
   }
 
@@ -48,10 +67,12 @@ export function CreateCategoryDialog({ onClose, onCreated }: CreateCategoryDialo
         <div className="flex items-start justify-between border-b px-6 py-5">
           <div>
             <h2 id="create-category-title" className="text-xl font-semibold">
-              Agregar categoría
+              {isEditing ? "Editar categoría" : "Agregar categoría"}
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Crea una categoría para organizar los artículos.
+              {isEditing
+                ? "El nuevo nombre se verá en todos los artículos de esta categoría."
+                : "Crea una categoría para organizar los artículos."}
             </p>
           </div>
           <Button variant="ghost" size="icon" aria-label="Cerrar" onClick={onClose}>
@@ -70,6 +91,7 @@ export function CreateCategoryDialog({ onClose, onCreated }: CreateCategoryDialo
               required
               maxLength={200}
               autoFocus
+              defaultValue={category?.name}
               placeholder="Ej. Aceites"
               className="h-11"
             />
@@ -90,7 +112,7 @@ export function CreateCategoryDialog({ onClose, onCreated }: CreateCategoryDialo
               className="h-10 px-4"
               disabled={!formChange.changed || isMutating}
             >
-              {isMutating ? "Guardando..." : "Guardar categoría"}
+              {isMutating ? "Guardando..." : isEditing ? "Guardar cambios" : "Guardar categoría"}
             </Button>
           </div>
         </form>

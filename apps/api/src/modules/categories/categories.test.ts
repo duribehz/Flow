@@ -26,6 +26,15 @@ mock.module("./use-cases/create-category.usecase.js", () => ({
   },
 }));
 
+const updateCalls: unknown[][] = [];
+
+mock.module("./use-cases/update-category.usecase.js", () => ({
+  async updateCategoryUseCase(categoryId: string, input: { name: string }) {
+    updateCalls.push([categoryId, input]);
+    return { id: categoryId, name: input.name };
+  },
+}));
+
 const { categoriesRouter } = await import("./categories.router.js");
 
 function createTestApp() {
@@ -80,6 +89,31 @@ describe("category routes", () => {
     expect(await response.json()).toEqual({
       error: { code: "VALIDATION_ERROR", message: "Invalid request body" },
     });
+  });
+
+  test("renames a category", async () => {
+    updateCalls.length = 0;
+    const response = await createTestApp().request(`/v1/categories/${category.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: "  Lácteos  " }),
+    });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ data: { id: category.id, name: "Lácteos" } });
+    expect(updateCalls).toEqual([[category.id, { name: "Lácteos" }]]);
+  });
+
+  test("rejects an invalid category ID on rename", async () => {
+    updateCalls.length = 0;
+    const response = await createTestApp().request("/v1/categories/not-a-uuid", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: "Lácteos" }),
+    });
+
+    expect(response.status).toBe(400);
+    expect(updateCalls).toEqual([]);
   });
 
   test("publishes list and create operations in OpenAPI", async () => {

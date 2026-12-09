@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Plus, RefreshCw, Tag } from "lucide-react";
+import { Pencil, Plus, RefreshCw, Tag } from "lucide-react";
 
 import { useGetCategories } from "@/api/generated/categories/categories";
+import type { Category } from "@/api/generated/models";
 import { useGetSupplies } from "@/api/generated/supplies/supplies";
 import { ApiError } from "@/api/http-client";
 import { TableCard } from "@/components/operational/data-table";
@@ -26,6 +27,7 @@ import { CreateCategoryDialog } from "./create-category-dialog";
 
 export function CategoriesPage() {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [editing, setEditing] = useState<Category>();
   const { data, error, isLoading, mutate } = useGetCategories<ApiError>();
   const { data: suppliesData } = useGetSupplies<ApiError>();
   const categories = data?.data.data ?? [];
@@ -50,13 +52,16 @@ export function CategoriesPage() {
               <TableRow>
                 <TableHead>Categoría</TableHead>
                 <TableHead className="w-32 text-right">Artículos</TableHead>
+                <TableHead className="w-12">
+                  <span className="sr-only">Acciones</span>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {isLoading && <LoadingRows />}
               {!isLoading && error && (
                 <TableRow className="hover:bg-transparent">
-                  <TableCell colSpan={2} className="h-[280px] p-6">
+                  <TableCell colSpan={3} className="h-[280px] p-6">
                     <Empty>
                       <EmptyHeader>
                         <EmptyMedia variant="icon">
@@ -81,11 +86,22 @@ export function CategoriesPage() {
                     <TableCell className="text-right">
                       {supplies.filter((supply) => supply.category.id === category.id).length}
                     </TableCell>
+                    <TableCell className="w-12 text-right">
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={`Editar categoría ${category.name}`}
+                        title="Editar"
+                        onClick={() => setEditing(category)}
+                      >
+                        <Pencil />
+                      </Button>
+                    </TableCell>
                   </TableRow>
                 ))}
               {!isLoading && !error && categories.length === 0 && (
                 <TableRow className="hover:bg-transparent">
-                  <TableCell colSpan={2} className="h-[280px] p-6">
+                  <TableCell colSpan={3} className="h-[280px] p-6">
                     <Empty>
                       <EmptyHeader>
                         <EmptyMedia variant="icon">
@@ -105,8 +121,16 @@ export function CategoriesPage() {
         </TableCard>
       </PageFrame>
 
-      {isCreateOpen && (
-        <CreateCategoryDialog onClose={() => setIsCreateOpen(false)} onCreated={() => mutate()} />
+      {(isCreateOpen || editing) && (
+        <CreateCategoryDialog
+          key={editing?.id ?? "new"}
+          category={editing}
+          onClose={() => {
+            setIsCreateOpen(false);
+            setEditing(undefined);
+          }}
+          onCreated={() => mutate()}
+        />
       )}
     </>
   );
@@ -115,7 +139,7 @@ export function CategoriesPage() {
 function LoadingRows() {
   return Array.from({ length: 4 }, (_, index) => (
     <TableRow key={index} className="hover:bg-transparent">
-      <TableCell colSpan={2}>
+      <TableCell colSpan={3}>
         <div className="h-4 w-full max-w-[560px] animate-pulse rounded bg-muted" />
       </TableCell>
     </TableRow>

@@ -1,4 +1,4 @@
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq, ne } from "drizzle-orm";
 
 import type { Executor } from "@/shared/infrastructure/database/client.js";
 import { suppliers } from "./suppliers.schema.js";
@@ -28,6 +28,23 @@ export class SuppliersRepo {
       .onConflictDoNothing({ target: suppliers.name })
       .returning();
 
+    return supplier;
+  }
+
+  async nameTaken(name: string, exceptId: string) {
+    const [match] = await this.conn
+      .select({ id: suppliers.id })
+      .from(suppliers)
+      .where(and(eq(suppliers.name, name), ne(suppliers.id, exceptId)));
+    return Boolean(match);
+  }
+
+  async updateSupplier(supplierId: string, input: CreateSupplierInput) {
+    const [supplier] = await this.conn
+      .update(suppliers)
+      .set(input)
+      .where(eq(suppliers.id, supplierId))
+      .returning();
     return supplier;
   }
 }

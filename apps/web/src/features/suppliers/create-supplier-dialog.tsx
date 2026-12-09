@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { X } from "lucide-react";
 
-import { usePostSuppliers } from "@/api/generated/suppliers/suppliers";
+import type { Supplier } from "@/api/generated/models";
+import { patchSuppliersSupplierId, usePostSuppliers } from "@/api/generated/suppliers/suppliers";
 import { ApiError } from "@/api/http-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useFormChanged } from "@/lib/use-form-changed";
 
 type CreateSupplierDialogProps = {
+  /** When given, the dialog edits this supplier instead of creating one. */
+  supplier?: Supplier;
   onClose: () => void;
   onCreated: () => Promise<unknown>;
 };
@@ -15,13 +18,17 @@ type CreateSupplierDialogProps = {
 const errorMessages: Record<string, string> = {
   VALIDATION_ERROR: "Revisa los datos ingresados e inténtalo de nuevo.",
   SUPPLIER_NAME_CONFLICT: "Ya existe un proveedor con ese nombre.",
+  SUPPLIER_NOT_FOUND: "Este proveedor ya no existe.",
 };
 
-export function CreateSupplierDialog({ onClose, onCreated }: CreateSupplierDialogProps) {
+export function CreateSupplierDialog({ supplier, onClose, onCreated }: CreateSupplierDialogProps) {
   const formChange = useFormChanged();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [submissionError, setSubmissionError] = useState<string>();
-  const { trigger, isMutating } = usePostSuppliers<ApiError>();
+  const [isUpdating, setIsUpdating] = useState(false);
+  const create = usePostSuppliers<ApiError>();
+  const isMutating = create.isMutating || isUpdating;
+  const isEditing = Boolean(supplier);
 
   useEffect(() => {
     if (dialogRef.current && !dialogRef.current.open) {
@@ -37,16 +44,25 @@ export function CreateSupplierDialog({ onClose, onCreated }: CreateSupplierDialo
     const phoneNumber = String(formData.get("phoneNumber") ?? "").trim();
     const email = String(formData.get("email") ?? "").trim();
 
+    const input = {
+      name: String(formData.get("name") ?? "").trim(),
+      phoneNumber: phoneNumber || null,
+      email: email || null,
+    };
+
     try {
-      await trigger({
-        name: String(formData.get("name") ?? "").trim(),
-        phoneNumber: phoneNumber || null,
-        email: email || null,
-      });
+      if (supplier) {
+        setIsUpdating(true);
+        await patchSuppliersSupplierId(supplier.id, input);
+      } else {
+        await create.trigger(input);
+      }
       await onCreated();
       onClose();
     } catch (error) {
       setSubmissionError(getErrorMessage(error));
+    } finally {
+      setIsUpdating(false);
     }
   }
 
@@ -64,7 +80,7 @@ export function CreateSupplierDialog({ onClose, onCreated }: CreateSupplierDialo
       <div className="flex items-start justify-between border-b px-6 py-5">
         <div>
           <h2 id="create-supplier-title" className="text-xl font-semibold">
-            Agregar proveedor
+            {isEditing ? "Editar proveedor" : "Agregar proveedor"}
           </h2>
           <p id="create-supplier-description" className="mt-1 text-sm text-muted-foreground">
             Registra los datos de contacto del proveedor.
@@ -92,6 +108,7 @@ export function CreateSupplierDialog({ onClose, onCreated }: CreateSupplierDialo
             required
             maxLength={200}
             autoFocus
+            defaultValue={supplier?.name}
             placeholder="Ej. Distribuidora Central"
             className="h-11"
           />
@@ -107,6 +124,7 @@ export function CreateSupplierDialog({ onClose, onCreated }: CreateSupplierDialo
             type="tel"
             maxLength={30}
             autoComplete="tel"
+            defaultValue={supplier?.phoneNumber ?? undefined}
             placeholder="Ej. 555 123 4567"
             className="h-11"
           />
@@ -121,6 +139,7 @@ export function CreateSupplierDialog({ onClose, onCreated }: CreateSupplierDialo
             name="email"
             type="email"
             autoComplete="email"
+            defaultValue={supplier?.email ?? undefined}
             placeholder="Ej. contacto@proveedor.com"
             className="h-11"
           />
@@ -143,7 +162,7 @@ export function CreateSupplierDialog({ onClose, onCreated }: CreateSupplierDialo
             Cancelar
           </Button>
           <Button type="submit" className="h-10 px-4" disabled={!formChange.changed || isMutating}>
-            {isMutating ? "Guardando..." : "Guardar proveedor"}
+            {isMutating ? "Guardando..." : isEditing ? "Guardar cambios" : "Guardar proveedor"}
           </Button>
         </div>
       </form>

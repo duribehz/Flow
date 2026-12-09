@@ -1,4 +1,4 @@
-import { asc } from "drizzle-orm";
+import { and, asc, eq, ne } from "drizzle-orm";
 
 import type { Executor } from "@/shared/infrastructure/database/client.js";
 import { categories } from "../supplies/supplies.schema.js";
@@ -19,6 +19,23 @@ export class CategoriesRepo {
       .onConflictDoNothing({ target: categories.name })
       .returning();
 
+    return category;
+  }
+
+  async nameTaken(name: string, exceptId: string) {
+    const [match] = await this.conn
+      .select({ id: categories.id })
+      .from(categories)
+      .where(and(eq(categories.name, name), ne(categories.id, exceptId)));
+    return Boolean(match);
+  }
+
+  async updateCategory(categoryId: string, input: CreateCategoryInput) {
+    const [category] = await this.conn
+      .update(categories)
+      .set(input)
+      .where(eq(categories.id, categoryId))
+      .returning();
     return category;
   }
 }
