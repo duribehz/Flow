@@ -1,14 +1,5 @@
 import { useState } from "react";
-import {
-  Ellipsis,
-  Pencil,
-  PackageOpen,
-  Plus,
-  RefreshCw,
-  RotateCcw,
-  Trash2,
-  UsersRound,
-} from "lucide-react";
+import { Ellipsis, Pencil, PackageOpen, Plus, RefreshCw, RotateCcw, Trash2 } from "lucide-react";
 
 import { useGetCategories } from "@/api/generated/categories/categories";
 import {
@@ -59,7 +50,6 @@ import {
 } from "@/components/ui/table";
 import { formatMoney } from "@/lib/operational-format";
 import { CreateSupplyDialog } from "./create-supply-dialog";
-import { ManageSuppliersDialog } from "./manage-suppliers-dialog";
 
 type StatusFilter = "all" | "active" | "inactive";
 
@@ -68,7 +58,6 @@ export function ArticlesPage() {
   const [status, setStatus] = useState<StatusFilter>("all");
   const [search, setSearch] = useState("");
   const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [managedSupply, setManagedSupply] = useState<Supply>();
   const [editingSupply, setEditingSupply] = useState<Supply>();
   const {
     data: suppliesData,
@@ -205,7 +194,6 @@ export function ArticlesPage() {
                     key={supply.id}
                     supply={supply}
                     onEdit={() => setEditingSupply(supply)}
-                    onManage={() => setManagedSupply(supply)}
                     onChanged={() => mutateSupplies()}
                   />
                 ))}
@@ -250,15 +238,6 @@ export function ArticlesPage() {
           onUnitCreated={() => mutateUnits()}
         />
       )}
-
-      {managedSupply && (
-        <ManageSuppliersDialog
-          supply={managedSupply}
-          suppliers={suppliers}
-          onClose={() => setManagedSupply(undefined)}
-          onUpdated={() => mutateSupplies()}
-        />
-      )}
     </>
   );
 }
@@ -266,12 +245,10 @@ export function ArticlesPage() {
 function SupplyRow({
   supply,
   onEdit,
-  onManage,
   onChanged,
 }: {
   supply: Supply;
   onEdit: () => void;
-  onManage: () => void;
   onChanged: () => Promise<unknown>;
 }) {
   const deactivate = useDeleteSuppliesSupplyId(supply.id);
@@ -342,10 +319,6 @@ function SupplyRow({
             <DropdownMenuItem onClick={onEdit}>
               <Pencil />
               Editar artículo
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={onManage}>
-              <UsersRound />
-              Gestionar proveedores
             </DropdownMenuItem>
             {supply.active ? (
               <DropdownMenuItem className="text-red-600" onClick={() => void handleDeactivate()}>

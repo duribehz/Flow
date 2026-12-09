@@ -61,6 +61,12 @@ export function CreateSupplyDialog({
   const updateMutation = usePatchSuppliesSupplyId<ApiError>(supply?.id ?? "");
   const isMutating = createMutation.isMutating || updateMutation.isMutating;
   const hasReferenceData = categories.length > 0 && units.length > 0 && suppliers.length > 0;
+  // The category and unit pickers are not native form fields, so the form-change tracker
+  // cannot see them; compare them to the article directly.
+  const selectsChanged = supply
+    ? categoryId !== supply.category.id || unitId !== supply.unit.id
+    : false;
+  const hasChanges = formChange.changed || selectsChanged;
 
   useEffect(() => {
     if (!categoryId && categories[0]) setCategoryId(categories[0].id);
@@ -263,10 +269,7 @@ export function CreateSupplyDialog({
               <Button type="button" variant="outline" onClick={onClose}>
                 Cancelar
               </Button>
-              <Button
-                type="submit"
-                disabled={!formChange.changed || !hasReferenceData || isMutating}
-              >
+              <Button type="submit" disabled={!hasChanges || !hasReferenceData || isMutating}>
                 {isMutating ? "Guardando..." : isEditing ? "Guardar cambios" : "Guardar artículo"}
               </Button>
             </div>
