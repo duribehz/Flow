@@ -1,6 +1,11 @@
 import { describe, expect, test } from "bun:test";
 
-import { calculateLineTotal, fromStoredQuantity, toStoredQuantity } from "./quantities.js";
+import {
+  calculateLineTotal,
+  fromStoredQuantity,
+  toStoredQuantity,
+  toBaseQuantity,
+} from "./quantities.js";
 
 describe("stored quantity helpers", () => {
   test("converts whole and fractional base units to thousandths", () => {
@@ -23,5 +28,26 @@ describe("stored quantity helpers", () => {
     expect(() => calculateLineTotal(Number.MAX_SAFE_INTEGER, 1001)).toThrow(
       "Line total exceeds the safe integer range",
     );
+  });
+});
+
+describe("toBaseQuantity", () => {
+  test("converts an extra unit into the base unit", () => {
+    // 2 cajas, where 1 caja = 12 kg -> 24 kg (all in thousandths)
+    expect(toBaseQuantity(2000, 12000)).toBe(24000);
+  });
+
+  test("converts grams into kilograms", () => {
+    // 250 g, where 1 g = 0.001 kg -> 0.25 kg
+    expect(toBaseQuantity(250000, 1)).toBe(250);
+  });
+
+  test("rounds half-up to the nearest thousandth", () => {
+    // 1.5 g with 1 g = 0.001 kg -> 0.0015 kg -> 0.002 kg
+    expect(toBaseQuantity(1500, 1)).toBe(2);
+  });
+
+  test("rejects a non-positive equivalence", () => {
+    expect(() => toBaseQuantity(1000, 0)).toThrow(RangeError);
   });
 });

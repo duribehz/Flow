@@ -15,6 +15,7 @@ const createSupplyInput: CreateSupplyInput = {
   unitCost: 4200,
   categoryId: "20000000-0000-4000-8000-000000000001",
   supplierIds: ["40000000-0000-4000-8000-000000000001", "40000000-0000-4000-8000-000000000002"],
+  extraUnits: [{ unitId: "10000000-0000-4000-8000-000000000002", baseQuantity: 12000 }],
   active: true,
   trackInventory: true,
 };
@@ -36,6 +37,14 @@ const supply: Supply = {
     name: "Litro",
     symbol: "L",
   },
+  extraUnits: [
+    {
+      id: "10000000-0000-4000-8000-000000000002",
+      name: "Caja",
+      symbol: "caja",
+      baseQuantity: 12000,
+    },
+  ],
   suppliers: [
     {
       id: createSupplyInput.supplierIds[0]!,

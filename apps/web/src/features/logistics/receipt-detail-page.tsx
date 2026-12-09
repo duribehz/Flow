@@ -3,7 +3,12 @@ import { useNavigate, useParams } from "@tanstack/react-router";
 import { AlertTriangle, CheckCircle2, Loader2, Save, X } from "lucide-react";
 
 import { useGetIncidents, usePostIncidents } from "@/api/generated/incidents/incidents";
-import type { IncidentType, ReceiptItem, UpdateReceiptItemCondition } from "@/api/generated/models";
+import type {
+  IncidentType,
+  ReceiptItem,
+  Supply,
+  UpdateReceiptItemCondition,
+} from "@/api/generated/models";
 import {
   useGetReceiptsReceiptId,
   usePatchReceiptsReceiptId,
@@ -11,6 +16,8 @@ import {
   usePostReceiptsReceiptIdComplete,
 } from "@/api/generated/receipts/receipts";
 import { useGetSupplies } from "@/api/generated/supplies/supplies";
+import { UnitSelect } from "@/components/operational/unit-select";
+import { entryQuantityToInput, formatEntryQuantity, supplyUnitOptions } from "@/lib/supply-units";
 import { ApiError } from "@/api/http-client";
 import { ExportActions } from "@/components/operational/export-actions";
 import { BackButton } from "@/components/operational/back-button";
@@ -24,12 +31,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import {
-  formatDate,
-  formatStoredQuantity,
-  parseStoredQuantity,
-  storedQuantityToInput,
-} from "@/lib/operational-format";
+import { formatDate, formatStoredQuantity, parseStoredQuantity } from "@/lib/operational-format";
 import {
   conditionLabels,
   EmptyState,
@@ -189,6 +191,7 @@ export function ReceiptDetailPage() {
                 key={item.id}
                 receiptId={receiptId}
                 item={item}
+                supply={supplyById.get(item.supply.id)}
                 editable={editable}
                 onSaved={() => receiptQuery.mutate()}
                 onReport={setIncidentDraft}
@@ -272,23 +275,34 @@ export function ReceiptDetailPage() {
 function ReceiptItemEditor({
   receiptId,
   item,
+  supply,
   editable,
   onSaved,
   onReport,
 }: {
   receiptId: string;
   item: ReceiptItem;
+  /** The article, for its units; lines fall back to plain numbers until it loads. */
+  supply?: Supply;
   editable: boolean;
   onSaved: () => Promise<unknown>;
   onReport: (draft: IncidentDraft) => void;
 }) {
   const updateItem = usePatchReceiptsReceiptIdItemsItemId<ApiError>(receiptId, item.id);
-  const [received, setReceived] = useState(storedQuantityToInput(item.receivedQuantity));
+  const savedReceived = entryQuantityToInput(item.receivedQuantity, item);
+  const savedUnitId = item.entryUnitId ?? "";
+  const [received, setReceived] = useState(savedReceived);
+  // Unit the quantity is typed in; "" means the article's base unit. Defaults to the unit
+  // the order was placed in.
+  const [unitId, setUnitId] = useState(savedUnitId);
   const [condition, setCondition] = useState<UpdateReceiptItemCondition>(item.condition);
   const [feedback, setFeedback] = useState<{ tone: "success" | "error"; text: string }>();
+  const unitOptions = supplyUnitOptions(supply);
+  const baseUnitId = supply?.unit.id ?? "";
 
   useEffect(() => {
-    setReceived(storedQuantityToInput(item.receivedQuantity));
+    setReceived(entryQuantityToInput(item.receivedQuantity, item));
+    setUnitId(item.entryUnitId ?? "");
     setCondition(item.condition);
   }, [item]);
 
@@ -300,7 +314,7 @@ function ReceiptItemEditor({
     }
     setFeedback(undefined);
     try {
-      await updateItem.trigger({ receivedQuantity, condition });
+      await updateItem.trigger({ receivedQuantity, unitId: unitId || null, condition });
       await onSaved();
       setFeedback({ tone: "success", text: "Línea guardada." });
       return true;
@@ -327,7 +341,18 @@ function ReceiptItemEditor({
   const hasIncident = condition !== "good";
   // A line that was never reviewed must be saved once even if the defaults are right.
   const isDirty =
-    received !== storedQuantityToInput(item.receivedQuantity) || condition !== item.condition;
+    received !== savedReceived || unitId !== savedUnitId || condition !== item.condition;
+  const expected = item.expectedQuantity;
+  const expectedText = supply
+    ? formatEntryQuantity(
+        expected,
+        {
+          entryUnitId: item.requestedEntryUnitId,
+          entryUnitBaseQuantity: item.requestedEntryUnitBaseQuantity,
+        },
+        unitOptions,
+      )
+    : formatStoredQuantity(expected);
   const canSave = isDirty || !item.checkedAt;
 
   return (
@@ -342,18 +367,35 @@ function ReceiptItemEditor({
           </div>
           <div className="text-sm">
             <span className="text-muted-foreground">Esperado: </span>
-            <strong>{formatStoredQuantity(item.expectedQuantity)}</strong>
+            <strong>{expectedText}</strong>
           </div>
         </div>
       </CardHeader>
       <CardContent>
         <form className="grid gap-4 sm:grid-cols-2" onSubmit={handleSave}>
-          <QuantityInput
-            label="Recibido"
-            value={received}
-            onChange={setReceived}
-            disabled={!editable}
-          />
+          <div>
+            <QuantityInput
+              id={`received-${item.id}`}
+              label="Recibido"
+              value={received}
+              onChange={setReceived}
+              disabled={!editable}
+              unit={
+                <UnitSelect
+                  aria-label={`Unidad recibida de ${item.supply.name}`}
+                  options={unitOptions}
+                  value={unitId || baseUnitId}
+                  disabled={!editable}
+                  onChange={(next) => setUnitId(next === baseUnitId ? "" : next)}
+                />
+              }
+            />
+            {item.checkedAt && !isDirty && item.entryUnitId && (
+              <p className="mt-1 text-xs text-muted-foreground">
+                {formatEntryQuantity(item.receivedQuantity, item, unitOptions)}
+              </p>
+            )}
+          </div>
           <div>
             <label className="text-sm font-medium" htmlFor={`condition-${item.id}`}>
               Condición
@@ -517,29 +559,37 @@ function IncidentDialog({
 }
 
 function QuantityInput({
+  id,
   label,
   value,
   onChange,
   disabled,
+  unit,
 }: {
+  id: string;
   label: string;
   value: string;
   onChange: (value: string) => void;
   disabled: boolean;
+  /** Unit picker or symbol shown next to the field. */
+  unit?: React.ReactNode;
 }) {
   return (
-    <label className="text-sm font-medium">
-      {label}
-      <Input
-        className="mt-2"
-        type="text"
-        inputMode="decimal"
-        required
-        disabled={disabled}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        placeholder="0.000"
-      />
-    </label>
+    <div className="text-sm font-medium">
+      <label htmlFor={`${id}-input`}>{label}</label>
+      <div className="mt-2 flex items-center gap-2">
+        <Input
+          id={`${id}-input`}
+          type="text"
+          inputMode="decimal"
+          required
+          disabled={disabled}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          placeholder="0.000"
+        />
+        {unit}
+      </div>
+    </div>
   );
 }

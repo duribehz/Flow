@@ -21,6 +21,12 @@ export async function updateSupplyUseCase(
   if (input.unitId && !(await suppliesRepo.activeUnitExists(input.unitId))) {
     throw new AppError(404, "UNIT_NOT_FOUND", "Active unit not found");
   }
+  if (
+    input.extraUnits &&
+    !(await suppliesRepo.activeUnitsExist(input.extraUnits.map((unit) => unit.unitId)))
+  ) {
+    throw new AppError(404, "UNIT_NOT_FOUND", "One or more extra units were not found");
+  }
   if (input.supplierIds && !(await suppliesRepo.suppliersExist(input.supplierIds))) {
     throw new AppError(404, "SUPPLIER_NOT_FOUND", "One or more suppliers were not found");
   }

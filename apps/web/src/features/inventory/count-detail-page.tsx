@@ -13,6 +13,8 @@ import {
   usePostInventoryCountsCountIdSubmit,
 } from "@/api/generated/inventory/inventory";
 import { useGetSupplies } from "@/api/generated/supplies/supplies";
+import { UnitSelect } from "@/components/operational/unit-select";
+import { entryQuantityToInput, formatEntryQuantity, supplyUnitOptions } from "@/lib/supply-units";
 import { ApiError } from "@/api/http-client";
 import { PageFrame, PageHeader } from "@/components/operational/page-header";
 import { ExportActions } from "@/components/operational/export-actions";
@@ -27,12 +29,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { getApiErrorMessage } from "@/lib/api-error";
-import {
-  formatDate,
-  formatStoredQuantity,
-  parseStoredQuantity,
-  storedQuantityToInput,
-} from "@/lib/operational-format";
+import { formatDate, formatStoredQuantity, parseStoredQuantity } from "@/lib/operational-format";
 
 export function CountDetailPage() {
   const { countId } = useParams({ from: "/inventory/counts/$countId" });
@@ -64,16 +61,24 @@ export function CountDetailPage() {
   const filters = useSupplyFilters();
   const [isAdding, setIsAdding] = useState(false);
   const [addSearch, setAddSearch] = useState("");
+  // Unit each row's quantity is typed in, by supply; "" means the article's base unit.
+  const [unitIds, setUnitIds] = useState<Record<string, string>>({});
+  const [baselineUnitIds, setBaselineUnitIds] = useState<Record<string, string>>({});
   const [addingSupplyId, setAddingSupplyId] = useState<string>();
   const transfersQuery = useGetTransfers<ApiError>();
 
   useEffect(() => {
     if (!count || formCountId === count.id) return;
     const nextValues = Object.fromEntries(
-      count.items.map((item) => [item.supplyId, storedQuantityToInput(item.closingQuantity)]),
+      count.items.map((item) => [item.supplyId, entryQuantityToInput(item.closingQuantity, item)]),
+    );
+    const nextUnits = Object.fromEntries(
+      count.items.map((item) => [item.supplyId, item.entryUnitId ?? ""]),
     );
     setValues(nextValues);
     setBaselineValues(nextValues);
+    setUnitIds(nextUnits);
+    setBaselineUnitIds(nextUnits);
     setNotes(count.notes ?? "");
     setBaselineNotes(count.notes ?? "");
     setFormCountId(count.id);
@@ -164,7 +169,10 @@ export function CountDetailPage() {
   }
 
   function isRowDirty(supplyId: string) {
-    return (values[supplyId] ?? "") !== (baselineValues[supplyId] ?? "");
+    return (
+      (values[supplyId] ?? "") !== (baselineValues[supplyId] ?? "") ||
+      (unitIds[supplyId] ?? "") !== (baselineUnitIds[supplyId] ?? "")
+    );
   }
 
   async function saveRow(supplyId: string) {
@@ -179,8 +187,10 @@ export function CountDetailPage() {
     setSaved(false);
     setSavingSupplyId(supplyId);
     try {
-      await updateCount.trigger({ items: [{ supplyId, closingQuantity: quantity }] });
+      const unitId = unitIds[supplyId] || null;
+      await updateCount.trigger({ items: [{ supplyId, closingQuantity: quantity, unitId }] });
       setBaselineValues((current) => ({ ...current, [supplyId]: raw }));
+      setBaselineUnitIds((current) => ({ ...current, [supplyId]: unitId ?? "" }));
       await Promise.all([countQuery.mutate(), lastReportsQuery.mutate()]);
       setSaved(true);
       return true;
@@ -220,9 +230,14 @@ export function CountDetailPage() {
     setActionError(undefined);
     try {
       await updateCount.trigger({
-        items: pending.map((item) => ({ supplyId: item.supplyId, closingQuantity: item.quantity })),
+        items: pending.map((item) => ({
+          supplyId: item.supplyId,
+          closingQuantity: item.quantity,
+          unitId: unitIds[item.supplyId] || null,
+        })),
       });
       setBaselineValues({ ...values });
+      setBaselineUnitIds({ ...unitIds });
       await Promise.all([countQuery.mutate(), lastReportsQuery.mutate()]);
       return true;
     } catch (error) {
@@ -426,6 +441,7 @@ export function CountDetailPage() {
               const value = values[item.supplyId] ?? "";
               const report = lastReportBySupply.get(item.supplyId);
               const unit = supply?.unit.symbol ?? "unidad";
+              const unitOptions = supplyUnitOptions(supply);
               const dirty = isRowDirty(item.supplyId);
               const showItemError = invalidSupplyIds.has(item.supplyId) && showQuantityValidation;
               return (
@@ -491,26 +507,40 @@ export function CountDetailPage() {
                     </div>
                   </div>
                   <label htmlFor={inputId} className="grid gap-1.5 text-sm font-medium">
-                    Cierre ({unit})
+                    Cierre
                     {isDraft ? (
                       <>
-                        <Input
-                          id={inputId}
-                          inputMode="decimal"
-                          placeholder="No contado"
-                          value={value}
-                          aria-invalid={showItemError}
-                          aria-describedby={showItemError ? `${inputId}-error` : undefined}
-                          onChange={(event) => {
-                            const inputValue = event.currentTarget.value;
-                            setSaved(false);
-                            setShowQuantityValidation(false);
-                            setValues((current) => ({
-                              ...current,
-                              [item.supplyId]: inputValue,
-                            }));
-                          }}
-                        />
+                        <div className="flex items-center gap-2">
+                          <Input
+                            id={inputId}
+                            inputMode="decimal"
+                            placeholder="No contado"
+                            value={value}
+                            aria-invalid={showItemError}
+                            aria-describedby={showItemError ? `${inputId}-error` : undefined}
+                            onChange={(event) => {
+                              const inputValue = event.currentTarget.value;
+                              setSaved(false);
+                              setShowQuantityValidation(false);
+                              setValues((current) => ({
+                                ...current,
+                                [item.supplyId]: inputValue,
+                              }));
+                            }}
+                          />
+                          <UnitSelect
+                            aria-label={`Unidad de ${supply?.name ?? "artículo"}`}
+                            options={unitOptions}
+                            value={unitIds[item.supplyId] || (supply?.unit.id ?? "")}
+                            onChange={(unitId) => {
+                              setSaved(false);
+                              setUnitIds((current) => ({
+                                ...current,
+                                [item.supplyId]: unitId === supply?.unit.id ? "" : unitId,
+                              }));
+                            }}
+                          />
+                        </div>
                         {showItemError && (
                           <span id={`${inputId}-error`} className="text-xs text-destructive">
                             Usa un número no negativo con máximo 3 decimales.
@@ -519,7 +549,7 @@ export function CountDetailPage() {
                       </>
                     ) : (
                       <p className="rounded-lg bg-muted px-3 py-2 tabular-nums">
-                        {displayQuantity(item.closingQuantity)}
+                        {formatEntryQuantity(item.closingQuantity, item, unitOptions)}
                       </p>
                     )}
                   </label>

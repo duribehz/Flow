@@ -236,6 +236,7 @@ export function ArticlesPage() {
           }}
           onCreated={() => mutateSupplies()}
           onUnitCreated={() => mutateUnits()}
+          onSupplierCreated={() => mutateSuppliers()}
         />
       )}
     </>

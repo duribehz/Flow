@@ -29,6 +29,17 @@ export interface InventoryCountItem {
    * @nullable
    */
   closingQuantity: number | null;
+  /**
+   * Unit the quantity was captured in; null means the article's base unit.
+   * @nullable
+   */
+  entryUnitId: string | null;
+  /**
+   * What one entry unit equalled in the base unit when captured, in thousandths.
+   * @minimum 0
+   * @nullable
+   */
+  entryUnitBaseQuantity: number | null;
   /** @nullable */
   lastCountedAt: string | null;
   createdAt: string;

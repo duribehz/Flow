@@ -17,6 +17,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatDate, formatStoredQuantity } from "@/lib/operational-format";
+import { formatEntryQuantity, supplyUnitOptions } from "@/lib/supply-units";
 
 /**
  * The inventory count an order was raised from, shown beside the order. On large screens it
@@ -148,7 +149,21 @@ export function OrderCountPanel({
                     <dl className="mt-1.5 flex gap-4 text-xs">
                       <Quantity label="Apertura" value={item.openingQuantity} unit={unit} />
                       <Quantity label="Recibido" value={item.receivedQuantity} unit={unit} />
-                      <Quantity label="Cierre" value={item.closingQuantity} unit={unit} strong />
+                      <Quantity
+                        label="Cierre"
+                        value={item.closingQuantity}
+                        unit={unit}
+                        text={
+                          item.closingQuantity === null
+                            ? undefined
+                            : formatEntryQuantity(
+                                item.closingQuantity,
+                                item,
+                                supplyUnitOptions(supply),
+                              )
+                        }
+                        strong
+                      />
                     </dl>
                   </div>
                   {canAdd && supply?.active && (
@@ -176,18 +191,21 @@ function Quantity({
   label,
   value,
   unit,
+  text,
   strong = false,
 }: {
   label: string;
   value: number | null;
   unit: string;
+  /** Overrides the formatted quantity, e.g. to show the unit it was captured in. */
+  text?: string;
   strong?: boolean;
 }) {
   return (
     <div>
       <dt className="text-muted-foreground">{label}</dt>
       <dd className={`tabular-nums ${strong ? "font-semibold" : ""}`}>
-        {value === null ? "—" : `${formatStoredQuantity(value)} ${unit}`}
+        {value === null ? "—" : (text ?? `${formatStoredQuantity(value)} ${unit}`)}
       </dd>
     </div>
   );

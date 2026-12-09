@@ -4,9 +4,14 @@ import { Plus, X } from "lucide-react";
 import type { Category, Supply, Supplier, Unit } from "@/api/generated/models";
 import { usePatchSuppliesSupplyId, usePostSupplies } from "@/api/generated/supplies/supplies";
 import { ApiError } from "@/api/http-client";
+import { DeleteIconButton } from "@/components/operational/delete-row-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { parseMoneyToCents } from "@/lib/operational-format";
+import {
+  parseMoneyToCents,
+  parseStoredQuantity,
+  storedQuantityToInput,
+} from "@/lib/operational-format";
 import {
   Select,
   SelectContent,
@@ -15,6 +20,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { CreateUnitForm } from "./create-unit-form";
+import { CreateSupplierDialog } from "@/features/suppliers/create-supplier-dialog";
 import { SupplierChecklist } from "./supplier-checklist";
 import { useFormChanged } from "@/lib/use-form-changed";
 
@@ -26,7 +32,26 @@ type CreateSupplyDialogProps = {
   onClose: () => void;
   onCreated: () => Promise<unknown>;
   onUnitCreated: () => Promise<unknown>;
+  onSupplierCreated: () => Promise<unknown>;
 };
+
+/** An extra unit row being edited: how much one `unitId` equals in the base unit. */
+type ExtraUnitDraft = { key: number; unitId: string; equivalence: string };
+
+let nextDraftKey = 0;
+function toDrafts(supply: Supply | undefined): ExtraUnitDraft[] {
+  return (supply?.extraUnits ?? []).map((unit) => ({
+    key: nextDraftKey++,
+    unitId: unit.id,
+    equivalence: storedQuantityToInput(unit.baseQuantity),
+  }));
+}
+
+function draftsSignature(drafts: { unitId: string; equivalence: string }[]) {
+  return JSON.stringify(
+    drafts.map((draft) => [draft.unitId, parseStoredQuantity(draft.equivalence)]),
+  );
+}
 
 const errorMessages: Record<string, string> = {
   VALIDATION_ERROR: "Revisa los datos ingresados e inténtalo de nuevo.",
@@ -46,6 +71,7 @@ export function CreateSupplyDialog({
   onClose,
   onCreated,
   onUnitCreated,
+  onSupplierCreated,
 }: CreateSupplyDialogProps) {
   const formChange = useFormChanged();
   const isEditing = Boolean(supply);
@@ -55,7 +81,10 @@ export function CreateSupplyDialog({
     supply?.suppliers.map((item) => item.id) ?? [],
   );
   const [isActive, setIsActive] = useState(supply?.active ?? true);
+  const [extraUnits, setExtraUnits] = useState<ExtraUnitDraft[]>(() => toDrafts(supply));
   const [isCreatingUnit, setIsCreatingUnit] = useState(false);
+  // Name to prefill when creating a supplier from here; undefined while the dialog is closed.
+  const [newSupplierName, setNewSupplierName] = useState<string>();
   const [submissionError, setSubmissionError] = useState<string>();
   const createMutation = usePostSupplies<ApiError>();
   const updateMutation = usePatchSuppliesSupplyId<ApiError>(supply?.id ?? "");
@@ -64,8 +93,33 @@ export function CreateSupplyDialog({
   // The category and unit pickers are not native form fields, so the form-change tracker
   // cannot see them; compare them to the article directly.
   const selectsChanged = supply
-    ? categoryId !== supply.category.id || unitId !== supply.unit.id
+    ? categoryId !== supply.category.id ||
+      unitId !== supply.unit.id ||
+      [...supplierIds].sort().join() !==
+        supply.suppliers
+          .map((item) => item.id)
+          .sort()
+          .join() ||
+      draftsSignature(extraUnits) !== draftsSignature(toDrafts(supply))
     : false;
+  const baseUnit = units.find((unit) => unit.id === unitId);
+  const usedUnitIds = new Set([unitId, ...extraUnits.map((draft) => draft.unitId)]);
+  const freeUnits = units.filter((unit) => !usedUnitIds.has(unit.id));
+
+  function updateDraft(key: number, change: Partial<ExtraUnitDraft>) {
+    setExtraUnits((drafts) =>
+      drafts.map((draft) => (draft.key === key ? { ...draft, ...change } : draft)),
+    );
+  }
+
+  function addDraft() {
+    const unit = freeUnits[0];
+    if (!unit) return;
+    setExtraUnits((drafts) => [
+      ...drafts,
+      { key: nextDraftKey++, unitId: unit.id, equivalence: "" },
+    ]);
+  }
   const hasChanges = formChange.changed || selectsChanged;
 
   useEffect(() => {
@@ -93,12 +147,27 @@ export function CreateSupplyDialog({
       return;
     }
 
+    const parsedExtraUnits = [];
+    for (const draft of extraUnits) {
+      if (draft.unitId === unitId) continue;
+      const unit = units.find((item) => item.id === draft.unitId);
+      const baseQuantity = parseStoredQuantity(draft.equivalence);
+      if (!baseQuantity) {
+        setSubmissionError(
+          `Indica a cuánto ${baseUnit?.symbol ?? ""} equivale 1 ${unit?.symbol ?? "unidad"} (máximo tres decimales).`,
+        );
+        return;
+      }
+      parsedExtraUnits.push({ unitId: draft.unitId, baseQuantity });
+    }
+
     const payload = {
       name: String(formData.get("name") ?? "").trim(),
       description: description || null,
       categoryId,
       unitId,
       supplierIds,
+      extraUnits: parsedExtraUnits,
       unitCost,
       active: isActive,
     };
@@ -219,15 +288,105 @@ export function CreateSupplyDialog({
 
             <div>
               <div className="mb-2 flex items-center justify-between gap-3">
-                <span className="text-sm font-medium">Proveedores</span>
-                <span className="text-xs text-muted-foreground">
-                  {supplierIds.length} seleccionados
+                <span className="text-sm font-medium">Otras unidades</span>
+                <button
+                  type="button"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-foreground hover:underline disabled:opacity-50 disabled:no-underline"
+                  disabled={freeUnits.length === 0}
+                  onClick={addDraft}
+                >
+                  <Plus className="size-3.5" />
+                  Agregar unidad
+                </button>
+              </div>
+              {extraUnits.length === 0 ? (
+                <p className="text-xs text-muted-foreground">
+                  Solo se usa{" "}
+                  {baseUnit ? `${baseUnit.name} (${baseUnit.symbol})` : "la unidad base"}. Agrega
+                  otras unidades (p. ej. gramos o cajas) indicando su equivalencia.
+                </p>
+              ) : (
+                <ul className="space-y-2">
+                  {extraUnits.map((draft) => {
+                    const choices = units.filter(
+                      (unit) => unit.id === draft.unitId || !usedUnitIds.has(unit.id),
+                    );
+                    const current = units.find((unit) => unit.id === draft.unitId);
+                    return (
+                      <li key={draft.key} className="flex items-center gap-2">
+                        <span className="text-sm text-muted-foreground">1</span>
+                        <Select
+                          value={draft.unitId}
+                          onValueChange={(value) =>
+                            value && updateDraft(draft.key, { unitId: value })
+                          }
+                        >
+                          <SelectTrigger aria-label="Unidad adicional" className="h-10 w-36 px-3">
+                            <SelectValue>
+                              {current ? `${current.name} (${current.symbol})` : ""}
+                            </SelectValue>
+                          </SelectTrigger>
+                          <SelectContent>
+                            {choices.map((unit) => (
+                              <SelectItem key={unit.id} value={unit.id}>
+                                {unit.name} ({unit.symbol})
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <span className="text-sm text-muted-foreground">=</span>
+                        <Input
+                          aria-label={`Equivalencia de ${current?.symbol ?? "la unidad"} en ${baseUnit?.symbol ?? "la unidad base"}`}
+                          inputMode="decimal"
+                          value={draft.equivalence}
+                          onChange={(event) =>
+                            updateDraft(draft.key, { equivalence: event.currentTarget.value })
+                          }
+                          placeholder="0"
+                          className="h-10 w-24"
+                        />
+                        <span className="min-w-8 text-sm text-muted-foreground">
+                          {baseUnit?.symbol}
+                        </span>
+                        <DeleteIconButton
+                          aria-label="Quitar unidad"
+                          title="Quitar unidad"
+                          className="ml-auto"
+                          onClick={() =>
+                            setExtraUnits((drafts) =>
+                              drafts.filter((item) => item.key !== draft.key),
+                            )
+                          }
+                        />
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+
+            <div>
+              <div className="mb-2 flex items-center justify-between gap-3">
+                <span className="text-sm font-medium">
+                  Proveedores{" "}
+                  <span className="text-xs font-normal text-muted-foreground">
+                    ({supplierIds.length} seleccionados)
+                  </span>
                 </span>
+                <button
+                  type="button"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-foreground hover:underline"
+                  onClick={() => setNewSupplierName("")}
+                >
+                  <Plus className="size-3.5" />
+                  Nuevo proveedor
+                </button>
               </div>
               <SupplierChecklist
                 suppliers={suppliers}
                 selectedIds={supplierIds}
                 onChange={setSupplierIds}
+                onCreate={setNewSupplierName}
               />
             </div>
 
@@ -276,6 +435,21 @@ export function CreateSupplyDialog({
           </form>
         </div>
       </div>
+
+      {newSupplierName !== undefined && (
+        <CreateSupplierDialog
+          initialName={newSupplierName}
+          onClose={() => setNewSupplierName(undefined)}
+          onCreated={async (created) => {
+            await onSupplierCreated();
+            if (created) {
+              setSupplierIds((current) =>
+                current.includes(created.id) ? current : [...current, created.id],
+              );
+            }
+          }}
+        />
+      )}
 
       {isCreatingUnit && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-foreground/45 p-4">

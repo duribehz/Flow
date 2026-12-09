@@ -79,3 +79,20 @@ export function assertSafeStoredQuantity(quantity: number) {
   }
   return quantity;
 }
+
+/**
+ * Converts a quantity captured in one of an article's extra units into its base unit. Both
+ * quantities are stored in thousandths; `unitBaseQuantity` is what one of that unit equals in
+ * the base unit (also in thousandths). Rounds half-up to the nearest thousandth.
+ */
+export function toBaseQuantity(enteredQuantity: number, unitBaseQuantity: number) {
+  assertSafeStoredQuantity(enteredQuantity);
+  if (!Number.isSafeInteger(unitBaseQuantity) || unitBaseQuantity <= 0) {
+    throw new RangeError("Unit equivalence must be a safe positive integer");
+  }
+  const base = (BigInt(enteredQuantity) * BigInt(unitBaseQuantity) + 500n) / 1000n;
+  if (base > BigInt(Number.MAX_SAFE_INTEGER)) {
+    throw new RangeError("Converted quantity exceeds the safe integer range");
+  }
+  return Number(base);
+}

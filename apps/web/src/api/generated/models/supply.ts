@@ -6,6 +6,7 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { SupplyCategory } from "./supplyCategory";
+import type { SupplyExtraUnitsItem } from "./supplyExtraUnitsItem";
 import type { SupplySuppliersItem } from "./supplySuppliersItem";
 import type { SupplyUnit } from "./supplyUnit";
 
@@ -25,6 +26,7 @@ export interface Supply {
   category: SupplyCategory;
   unit: SupplyUnit;
   suppliers: SupplySuppliersItem[];
+  extraUnits: SupplyExtraUnitsItem[];
   createdAt: string;
   updatedAt: string;
 }

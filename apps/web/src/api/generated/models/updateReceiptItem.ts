@@ -13,5 +13,10 @@ export interface UpdateReceiptItem {
    * @minimum 0
    */
   receivedQuantity: number;
+  /**
+   * Unit receivedQuantity is expressed in: the base unit or one of the article's extra units. Omitted means the base unit.
+   * @nullable
+   */
+  unitId?: string | null;
   condition: UpdateReceiptItemCondition;
 }

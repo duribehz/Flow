@@ -39,6 +39,17 @@ export interface ReplenishmentItem {
    */
   fulfilledQuantity: number;
   /**
+   * Unit the quantity was captured in; null means the article's base unit.
+   * @nullable
+   */
+  entryUnitId: string | null;
+  /**
+   * What one entry unit equalled in the base unit when captured, in thousandths.
+   * @minimum 0
+   * @nullable
+   */
+  entryUnitBaseQuantity: number | null;
+  /**
    * Money amount in integer cents.
    * @minimum 0
    */

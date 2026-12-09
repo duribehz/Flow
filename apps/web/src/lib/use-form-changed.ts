@@ -1,7 +1,9 @@
 import { useCallback, useRef, useState, type FormEvent } from "react";
 
+/** Fields marked with `data-form-ignore` (searches, filtered lists) are not tracked. */
 function snapshot(form: HTMLFormElement) {
   return Array.from(form.elements)
+    .filter((element) => !(element instanceof HTMLElement && element.closest("[data-form-ignore]")))
     .map((element) => {
       if (element instanceof HTMLInputElement) {
         return element.type === "checkbox" || element.type === "radio"

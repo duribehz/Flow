@@ -44,10 +44,17 @@ import {
   formatMoney,
   formatStoredQuantity,
   parseStoredQuantity,
-  storedQuantityToInput,
   todayIsoDate,
 } from "@/lib/operational-format";
 import { OrderCountPanel } from "./order-count-panel";
+
+import { UnitSelect } from "@/components/operational/unit-select";
+import {
+  entryQuantityToInput,
+  formatEntryQuantity,
+  supplyUnitOptions,
+  toBaseQuantity,
+} from "@/lib/supply-units";
 
 export function OrderDetailPage() {
   const { orderId } = useParams({ from: "/orders/$orderId" });
@@ -335,6 +342,7 @@ export function OrderDetailPage() {
                   key={item.id}
                   orderId={orderId}
                   item={item}
+                  supply={supplies.find((supply) => supply.id === item.supply.id)}
                   existingItems={order.items}
                   purposes={purposes}
                   editable={isDraft}
@@ -451,12 +459,15 @@ function AddLineForm({
     supplyId: string;
     usagePurposeId: string;
     requestedQuantity: number;
+    unitId: string | null;
   }) => Promise<boolean>;
 }) {
   const [search, setSearch] = useState("");
   const [supplyId, setSupplyId] = useState("");
   const [purposeId, setPurposeId] = useState("");
   const [quantity, setQuantity] = useState("");
+  // Unit the quantity is typed in; "" means the article's base unit.
+  const [unitId, setUnitId] = useState("");
   const [error, setError] = useState("");
   const filters = useSupplyFilters();
   const cardRef = useRef<HTMLDivElement>(null);
@@ -490,6 +501,12 @@ function AddLineForm({
   const setting = selectedSupply
     ? settings.find((candidate) => candidate.supplyId === selectedSupply.id)
     : undefined;
+  const unitOptions = supplyUnitOptions(selectedSupply);
+  const selectedUnit = unitOptions.find((option) => option.id === unitId);
+
+  useEffect(() => {
+    setUnitId("");
+  }, [supplyId]);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -511,6 +528,7 @@ function AddLineForm({
       supplyId,
       usagePurposeId: purposeId,
       requestedQuantity: storedQuantity,
+      unitId: selectedUnit && !selectedUnit.isBase ? selectedUnit.id : null,
     });
     if (wasAdded) {
       setQuantity("");
@@ -520,9 +538,13 @@ function AddLineForm({
   }
 
   const storedQuantity = parseStoredQuantity(quantity);
+  const baseQuantity =
+    storedQuantity === null || !selectedUnit || selectedUnit.isBase
+      ? storedQuantity
+      : toBaseQuantity(storedQuantity, selectedUnit.baseQuantity);
   const preview =
-    selectedSupply && storedQuantity !== null
-      ? Number((BigInt(selectedSupply.unitCost) * BigInt(storedQuantity) + 500n) / 1000n)
+    selectedSupply && baseQuantity !== null
+      ? Number((BigInt(selectedSupply.unitCost) * BigInt(baseQuantity) + 500n) / 1000n)
       : null;
 
   return (
@@ -616,14 +638,22 @@ function AddLineForm({
             </select>
           </FormField>
           <FormField label="Cantidad" htmlFor="new-quantity">
-            <Input
-              id="new-quantity"
-              inputMode="decimal"
-              placeholder="0.00"
-              value={quantity}
-              onChange={(e) => setQuantity(e.currentTarget.value)}
-              aria-describedby="new-line-help"
-            />
+            <div className="flex items-center gap-2">
+              <Input
+                id="new-quantity"
+                inputMode="decimal"
+                placeholder="0.00"
+                value={quantity}
+                onChange={(e) => setQuantity(e.currentTarget.value)}
+                aria-describedby="new-line-help"
+              />
+              <UnitSelect
+                aria-label="Unidad del pedido"
+                options={unitOptions}
+                value={unitId || (selectedSupply?.unit.id ?? "")}
+                onChange={(next) => setUnitId(next === selectedSupply?.unit.id ? "" : next)}
+              />
+            </div>
           </FormField>
           <Button
             type="submit"
@@ -697,7 +727,17 @@ function AddLineForm({
                 ? "No pudimos cargar los artículos o propósitos. Actualiza la página para intentarlo de nuevo."
                 : supplies.length === 0 || purposes.length === 0
                   ? "Se necesita al menos un artículo y un propósito activo para agregar líneas."
-                  : "Hasta dos decimales."}
+                  : "Hasta tres decimales."}
+            {selectedUnit && !selectedUnit.isBase && baseQuantity !== null && (
+              <>
+                {" "}
+                Equivale a{" "}
+                <strong>
+                  {formatStoredQuantity(baseQuantity)} {selectedSupply?.unit.symbol}
+                </strong>
+                .
+              </>
+            )}
             {preview !== null && (
               <>
                 {" "}
@@ -737,6 +777,7 @@ function formatReportDate(businessDate: string) {
 function OrderLine({
   orderId,
   item,
+  supply,
   existingItems,
   purposes,
   editable,
@@ -747,6 +788,8 @@ function OrderLine({
 }: {
   orderId: string;
   item: ReplenishmentItem;
+  /** The article, for its extra units; lines still work with only the base unit. */
+  supply?: Supply;
   existingItems: ReplenishmentItem[];
   purposes: UsagePurpose[];
   editable: boolean;
@@ -756,18 +799,31 @@ function OrderLine({
   onDirtyChange: (itemId: string, dirty: boolean) => void;
 }) {
   const [purposeId, setPurposeId] = useState(item.usagePurposeId);
-  const [quantity, setQuantity] = useState(storedQuantityToInput(item.requestedQuantity));
+  const savedQuantity = entryQuantityToInput(item.requestedQuantity, item);
+  const savedUnitId = item.entryUnitId ?? "";
+  const [quantity, setQuantity] = useState(savedQuantity);
+  // Unit the quantity is typed in; "" means the article's base unit.
+  const [unitId, setUnitId] = useState(savedUnitId);
   const [validationError, setValidationError] = useState("");
+  const unitOptions = supplyUnitOptions(supply ?? { unit: item.unit, extraUnits: [] });
   const updateMutation = usePatchReplenishmentsReplenishmentIdItemsItemId(orderId, item.id);
   const deleteMutation = useDeleteReplenishmentsReplenishmentIdItemsItemId(orderId, item.id);
 
   useEffect(() => {
     setPurposeId(item.usagePurposeId);
-    setQuantity(storedQuantityToInput(item.requestedQuantity));
-  }, [item.usagePurposeId, item.requestedQuantity]);
+    setQuantity(savedQuantity);
+    setUnitId(savedUnitId);
+  }, [item.usagePurposeId, savedQuantity, savedUnitId]);
 
-  const isDirty =
-    purposeId !== item.usagePurposeId || quantity !== storedQuantityToInput(item.requestedQuantity);
+  function dirtyWith(next: { purposeId?: string; quantity?: string; unitId?: string }) {
+    return (
+      (next.purposeId ?? purposeId) !== item.usagePurposeId ||
+      (next.quantity ?? quantity) !== savedQuantity ||
+      (next.unitId ?? unitId) !== savedUnitId
+    );
+  }
+
+  const isDirty = dirtyWith({});
 
   async function updateLine() {
     const storedQuantity = parseStoredQuantity(quantity);
@@ -792,6 +848,7 @@ function OrderLine({
       await updateMutation.trigger({
         usagePurposeId: purposeId,
         requestedQuantity: storedQuantity,
+        unitId: unitId || null,
       });
       onDirtyChange(item.id, false);
       await onChanged();
@@ -829,11 +886,7 @@ function OrderLine({
               onChange={(e) => {
                 const nextPurposeId = e.currentTarget.value;
                 setPurposeId(nextPurposeId);
-                onDirtyChange(
-                  item.id,
-                  nextPurposeId !== item.usagePurposeId ||
-                    quantity !== storedQuantityToInput(item.requestedQuantity),
-                );
+                onDirtyChange(item.id, dirtyWith({ purposeId: nextPurposeId }));
               }}
               className={selectClass}
             >
@@ -851,26 +904,39 @@ function OrderLine({
           <Detail label="Propósito" value={item.usagePurposeName} />
         )}
         {editable ? (
-          <FormField label={`Cantidad (${item.unit.symbol})`} htmlFor={`quantity-${item.id}`}>
-            <Input
-              id={`quantity-${item.id}`}
-              inputMode="decimal"
-              value={quantity}
-              onChange={(e) => {
-                const nextQuantity = e.currentTarget.value;
-                setQuantity(nextQuantity);
-                onDirtyChange(
-                  item.id,
-                  purposeId !== item.usagePurposeId ||
-                    nextQuantity !== storedQuantityToInput(item.requestedQuantity),
-                );
-              }}
-            />
+          <FormField label="Cantidad" htmlFor={`quantity-${item.id}`}>
+            <div className="flex items-center gap-2">
+              <Input
+                id={`quantity-${item.id}`}
+                inputMode="decimal"
+                value={quantity}
+                onChange={(e) => {
+                  const nextQuantity = e.currentTarget.value;
+                  setQuantity(nextQuantity);
+                  onDirtyChange(item.id, dirtyWith({ quantity: nextQuantity }));
+                }}
+              />
+              <UnitSelect
+                aria-label={`Unidad de ${item.supply.name}`}
+                options={unitOptions}
+                value={unitId || item.unit.id}
+                onChange={(next) => {
+                  const nextUnitId = next === item.unit.id ? "" : next;
+                  setUnitId(nextUnitId);
+                  onDirtyChange(item.id, dirtyWith({ unitId: nextUnitId }));
+                }}
+              />
+            </div>
+            {item.entryUnitId && !isDirty && (
+              <p className="mt-1 text-xs text-muted-foreground">
+                {formatEntryQuantity(item.requestedQuantity, item, unitOptions)}
+              </p>
+            )}
           </FormField>
         ) : (
           <Detail
-            label={`Cantidad (${item.unit.symbol})`}
-            value={formatStoredQuantity(item.requestedQuantity)}
+            label="Cantidad"
+            value={formatEntryQuantity(item.requestedQuantity, item, unitOptions)}
           />
         )}
         <Detail label="Subtotal" value={formatMoney(item.lineTotal)} />

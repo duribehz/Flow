@@ -29,6 +29,13 @@ const replenishmentItemDto = z
     suggestedQuantity: storedQuantitySchema.nullable(),
     requestedQuantity: storedQuantitySchema,
     fulfilledQuantity: storedQuantitySchema,
+    entryUnitId: z
+      .uuid()
+      .nullable()
+      .describe("Unit the quantity was captured in; null means the article's base unit."),
+    entryUnitBaseQuantity: storedQuantitySchema
+      .nullable()
+      .describe("What one entry unit equalled in the base unit when captured, in thousandths."),
     unitCost: moneyCentsSchema,
     lineTotal: moneyCentsSchema,
     createdAt: z.iso.datetime(),
@@ -71,6 +78,13 @@ export const addReplenishmentItemDto = z
     supplyId: z.uuid(),
     usagePurposeId: z.uuid(),
     requestedQuantity: storedQuantitySchema,
+    unitId: z
+      .uuid()
+      .nullable()
+      .optional()
+      .describe(
+        "Unit requestedQuantity is expressed in: the base unit or one of the article's extra units. Omitted means the base unit.",
+      ),
   })
   .openapi("AddReplenishmentItem");
 
@@ -78,6 +92,16 @@ export const updateReplenishmentItemDto = z
   .object({
     usagePurposeId: z.uuid().optional(),
     requestedQuantity: storedQuantitySchema.optional(),
+    unitId: z
+      .uuid()
+      .nullable()
+      .optional()
+      .describe(
+        "Unit requestedQuantity is expressed in: the base unit or one of the article's extra units. Omitted means the base unit.",
+      ),
+  })
+  .refine((value) => value.unitId === undefined || value.requestedQuantity !== undefined, {
+    message: "A unit can only be given together with requestedQuantity",
   })
   .refine((value) => value.usagePurposeId !== undefined || value.requestedQuantity !== undefined, {
     message: "At least one field is required",

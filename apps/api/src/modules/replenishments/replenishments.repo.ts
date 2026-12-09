@@ -4,6 +4,7 @@ import { AppError } from "@/shared/errors/app-error.js";
 import type { Executor } from "@/shared/infrastructure/database/client.js";
 import { calculateLineTotal } from "@/shared/domain/quantities.js";
 import { generateShortCode } from "@/shared/domain/short-code.js";
+import { quantityInBase, resolveEntryUnit } from "../supplies/supply-units.js";
 import { branches } from "../branches/branches.schema.js";
 import {
   inventoryCountItems,
@@ -19,6 +20,7 @@ export type AddReplenishmentRequestItemInput = {
   supplyId: string;
   usagePurposeId: string;
   requestedQuantity: number;
+  unitId?: string | null;
 };
 
 export class ReplenishmentsRepo {
@@ -170,6 +172,8 @@ export class ReplenishmentsRepo {
         suggestedQuantity: replenishmentRequestItems.suggestedQuantity,
         requestedQuantity: replenishmentRequestItems.requestedQuantity,
         fulfilledQuantity: replenishmentRequestItems.fulfilledQuantity,
+        entryUnitId: replenishmentRequestItems.entryUnitId,
+        entryUnitBaseQuantity: replenishmentRequestItems.entryUnitBaseQuantity,
         unitCost: replenishmentRequestItems.unitCost,
         lineTotal: replenishmentRequestItems.lineTotal,
         createdAt: replenishmentRequestItems.createdAt,
@@ -222,15 +226,18 @@ export class ReplenishmentsRepo {
         throw new AppError(404, "USAGE_PURPOSE_NOT_FOUND", "Active usage purpose not found");
       }
 
+      const entry = await resolveEntryUnit(conn, supply.id, input.unitId);
+      const requestedQuantity = quantityInBase(input.requestedQuantity, entry);
       await conn.insert(replenishmentRequestItems).values({
         replenishmentRequestId: replenishmentId,
         supplyId: supply.id,
         usagePurposeId: purpose.id,
         suggestedQuantity: null,
-        requestedQuantity: input.requestedQuantity,
+        requestedQuantity,
+        ...entry,
         fulfilledQuantity: 0,
         unitCost: supply.unitCost,
-        lineTotal: calculateLineTotalOrAppError(input.requestedQuantity, supply.unitCost),
+        lineTotal: calculateLineTotalOrAppError(requestedQuantity, supply.unitCost),
       });
       await this.touchRequest(replenishmentId, conn);
       return (await this.getReplenishmentById(replenishmentId, conn))!;
@@ -240,8 +247,9 @@ export class ReplenishmentsRepo {
   async updateItem(
     replenishmentId: string,
     itemId: string,
-    requestedQuantity: number | undefined,
+    enteredQuantity: number | undefined,
     usagePurposeId?: string,
+    unitId?: string | null,
   ) {
     return this.runInTransaction(async (conn) => {
       await this.assertDraft(replenishmentId, conn);
@@ -266,15 +274,23 @@ export class ReplenishmentsRepo {
         }
       }
 
+      // A new quantity comes in the unit given with it (the base unit when none is given).
+      const entry =
+        enteredQuantity === undefined
+          ? undefined
+          : await resolveEntryUnit(conn, item.supplyId, unitId);
+      const requestedQuantity =
+        enteredQuantity === undefined || !entry
+          ? item.requestedQuantity
+          : quantityInBase(enteredQuantity, entry);
+
       await conn
         .update(replenishmentRequestItems)
         .set({
-          requestedQuantity: requestedQuantity ?? item.requestedQuantity,
+          requestedQuantity,
+          ...entry,
           usagePurposeId: usagePurposeId ?? item.usagePurposeId,
-          lineTotal: calculateLineTotalOrAppError(
-            requestedQuantity ?? item.requestedQuantity,
-            item.unitCost,
-          ),
+          lineTotal: calculateLineTotalOrAppError(requestedQuantity, item.unitCost),
         })
         .where(eq(replenishmentRequestItems.id, itemId));
       await this.touchRequest(replenishmentId, conn);

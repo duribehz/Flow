@@ -1,5 +1,5 @@
 import { z } from "@hono/zod-openapi";
-import { moneyCentsSchema } from "@/shared/domain/quantities.js";
+import { moneyCentsSchema, storedQuantitySchema } from "@/shared/domain/quantities.js";
 
 export const supplierIdsSchema = z
   .array(z.uuid())
@@ -7,6 +7,22 @@ export const supplierIdsSchema = z
   .refine((supplierIds) => new Set(supplierIds).size === supplierIds.length, {
     message: "Supplier IDs must be unique",
   });
+
+export const extraUnitsSchema = z
+  .array(
+    z.object({
+      unitId: z.uuid(),
+      baseQuantity: storedQuantitySchema
+        .min(1)
+        .describe("How much one of this unit equals in the base unit, in thousandths."),
+    }),
+  )
+  .max(20)
+  .refine((units) => new Set(units.map((unit) => unit.unitId)).size === units.length, {
+    message: "Extra units must be unique",
+  });
+
+export type ExtraUnitInput = z.infer<typeof extraUnitsSchema>[number];
 
 export const createSupplySchema = z
   .object({
@@ -16,6 +32,7 @@ export const createSupplySchema = z
     unitCost: moneyCentsSchema.default(0),
     categoryId: z.uuid(),
     supplierIds: supplierIdsSchema,
+    extraUnits: extraUnitsSchema.default([]),
     active: z.boolean().default(true),
     trackInventory: z.boolean().default(false),
   })
@@ -56,6 +73,14 @@ export const supplySchema = z
         name: z.string(),
       }),
     ),
+    extraUnits: z.array(
+      z.object({
+        id: z.uuid(),
+        name: z.string(),
+        symbol: z.string(),
+        baseQuantity: storedQuantitySchema,
+      }),
+    ),
     createdAt: z.iso.datetime(),
     updatedAt: z.iso.datetime(),
   })
@@ -77,6 +102,7 @@ export const updateSupplySchema = z
     unitCost: moneyCentsSchema.optional(),
     categoryId: z.uuid().optional(),
     supplierIds: supplierIdsSchema.optional(),
+    extraUnits: extraUnitsSchema.optional(),
     active: z.boolean().optional(),
     trackInventory: z.boolean().optional(),
   })

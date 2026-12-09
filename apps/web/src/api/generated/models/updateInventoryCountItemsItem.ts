@@ -14,4 +14,9 @@ export type UpdateInventoryCountItemsItem = {
    * @nullable
    */
   closingQuantity: number | null;
+  /**
+   * Unit closingQuantity is expressed in: the base unit or one of the article's extra units. Omitted means the base unit.
+   * @nullable
+   */
+  unitId?: string | null;
 };

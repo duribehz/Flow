@@ -11,8 +11,11 @@ import { useFormChanged } from "@/lib/use-form-changed";
 type CreateSupplierDialogProps = {
   /** When given, the dialog edits this supplier instead of creating one. */
   supplier?: Supplier;
+  /** Prefills the name when creating, e.g. from a search. */
+  initialName?: string;
   onClose: () => void;
-  onCreated: () => Promise<unknown>;
+  /** Receives the created supplier (undefined when editing). */
+  onCreated: (created?: Supplier) => Promise<unknown>;
 };
 
 const errorMessages: Record<string, string> = {
@@ -21,7 +24,12 @@ const errorMessages: Record<string, string> = {
   SUPPLIER_NOT_FOUND: "Este proveedor ya no existe.",
 };
 
-export function CreateSupplierDialog({ supplier, onClose, onCreated }: CreateSupplierDialogProps) {
+export function CreateSupplierDialog({
+  supplier,
+  initialName,
+  onClose,
+  onCreated,
+}: CreateSupplierDialogProps) {
   const formChange = useFormChanged();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [submissionError, setSubmissionError] = useState<string>();
@@ -51,13 +59,15 @@ export function CreateSupplierDialog({ supplier, onClose, onCreated }: CreateSup
     };
 
     try {
+      let created: Supplier | undefined;
       if (supplier) {
         setIsUpdating(true);
         await patchSuppliersSupplierId(supplier.id, input);
       } else {
-        await create.trigger(input);
+        const response = await create.trigger(input);
+        created = response.status === 201 ? response.data.data : undefined;
       }
-      await onCreated();
+      await onCreated(created);
       onClose();
     } catch (error) {
       setSubmissionError(getErrorMessage(error));
@@ -108,7 +118,7 @@ export function CreateSupplierDialog({ supplier, onClose, onCreated }: CreateSup
             required
             maxLength={200}
             autoFocus
-            defaultValue={supplier?.name}
+            defaultValue={supplier?.name ?? initialName}
             placeholder="Ej. Distribuidora Central"
             className="h-11"
           />
@@ -161,7 +171,11 @@ export function CreateSupplierDialog({ supplier, onClose, onCreated }: CreateSup
           >
             Cancelar
           </Button>
-          <Button type="submit" className="h-10 px-4" disabled={!formChange.changed || isMutating}>
+          <Button
+            type="submit"
+            className="h-10 px-4"
+            disabled={(isEditing && !formChange.changed) || isMutating}
+          >
             {isMutating ? "Guardando..." : isEditing ? "Guardar cambios" : "Guardar proveedor"}
           </Button>
         </div>

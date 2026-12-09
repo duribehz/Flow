@@ -26,6 +26,28 @@ export interface ReceiptItem {
    */
   receivedQuantity: number;
   /**
+   * Unit the received quantity was captured in; null means the base unit.
+   * @nullable
+   */
+  entryUnitId: string | null;
+  /**
+   * Stored quantity as a nonnegative integer in thousandths of the base unit (1000 = 1 unit).
+   * @minimum 0
+   * @nullable
+   */
+  entryUnitBaseQuantity: number | null;
+  /**
+   * Unit the order line was captured in; null means the base unit.
+   * @nullable
+   */
+  requestedEntryUnitId: string | null;
+  /**
+   * Stored quantity as a nonnegative integer in thousandths of the base unit (1000 = 1 unit).
+   * @minimum 0
+   * @nullable
+   */
+  requestedEntryUnitBaseQuantity: number | null;
+  /**
    * Money amount in integer cents.
    * @minimum 0
    */

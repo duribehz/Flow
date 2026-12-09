@@ -9,10 +9,11 @@ export async function createSupplyUseCase(input: CreateSupplyInput, db: Executor
   validateSupplierIds(input.supplierIds);
 
   const suppliesRepo = new SuppliesRepo(db);
-  const [categoryExists, activeUnitExists, suppliersExist] = await Promise.all([
+  const [categoryExists, activeUnitExists, suppliersExist, extraUnitsExist] = await Promise.all([
     suppliesRepo.categoryExists(input.categoryId),
     suppliesRepo.activeUnitExists(input.unitId),
     suppliesRepo.suppliersExist(input.supplierIds),
+    suppliesRepo.activeUnitsExist(input.extraUnits.map((unit) => unit.unitId)),
   ]);
 
   if (!categoryExists) {
@@ -21,6 +22,10 @@ export async function createSupplyUseCase(input: CreateSupplyInput, db: Executor
 
   if (!activeUnitExists) {
     throw new AppError(404, "UNIT_NOT_FOUND", "Active unit not found");
+  }
+
+  if (!extraUnitsExist) {
+    throw new AppError(404, "UNIT_NOT_FOUND", "One or more extra units were not found");
   }
 
   if (!suppliersExist) {

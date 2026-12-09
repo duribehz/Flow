@@ -13,7 +13,7 @@ import {
 
 import { branches } from "../branches/branches.schema.js";
 import { inventoryCounts } from "../inventory/inventory.schema.js";
-import { supplies } from "../supplies/supplies.schema.js";
+import { supplies, units } from "../supplies/supplies.schema.js";
 import { usagePurposes } from "../usage-purposes/usage-purposes.schema.js";
 import { users } from "../users/users.schema.js";
 
@@ -73,6 +73,10 @@ export const replenishmentRequestItems = pgTable(
     suggestedQuantity: bigint("suggested_quantity", { mode: "number" }),
     requestedQuantity: bigint("requested_quantity", { mode: "number" }).notNull(),
     fulfilledQuantity: bigint("fulfilled_quantity", { mode: "number" }).notNull().default(0),
+    // Unit the quantity was captured in, when it was not the base unit, with its equivalence
+    // at that moment (see supplyUnits). Null means the base unit.
+    entryUnitId: uuid("entry_unit_id").references(() => units.id),
+    entryUnitBaseQuantity: bigint("entry_unit_base_quantity", { mode: "number" }),
     unitCost: bigint("unit_cost", { mode: "number" }).notNull(),
     lineTotal: bigint("line_total", { mode: "number" }).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -80,6 +84,10 @@ export const replenishmentRequestItems = pgTable(
   (table) => [
     index("replenishment_request_items_request_id_idx").on(table.replenishmentRequestId),
     index("replenishment_request_items_usage_purpose_id_idx").on(table.usagePurposeId),
+    check(
+      "replenishment_request_items_entry_unit_check",
+      sql`(${table.entryUnitId} is null) = (${table.entryUnitBaseQuantity} is null) and (${table.entryUnitBaseQuantity} is null or ${table.entryUnitBaseQuantity} > 0)`,
+    ),
     check(
       "replenishment_request_items_quantities_check",
       sql`(${table.suggestedQuantity} is null or ${table.suggestedQuantity} between 0 and 9007199254740991) and ${table.requestedQuantity} between 0 and 9007199254740991 and ${table.fulfilledQuantity} between 0 and 9007199254740991 and ${table.unitCost} between 0 and 9007199254740991 and ${table.lineTotal} between 0 and 9007199254740991`,

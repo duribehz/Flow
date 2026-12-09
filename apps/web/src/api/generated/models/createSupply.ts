@@ -5,6 +5,7 @@
  * Inventory and replenishment management API
  * OpenAPI spec version: 1.0.0
  */
+import type { CreateSupplyExtraUnitsItem } from "./createSupplyExtraUnitsItem";
 
 export interface CreateSupply {
   /**
@@ -26,6 +27,8 @@ export interface CreateSupply {
   categoryId: string;
   /** @minItems 1 */
   supplierIds: string[];
+  /** @maxItems 20 */
+  extraUnits?: CreateSupplyExtraUnitsItem[];
   active?: boolean;
   trackInventory?: boolean;
 }

@@ -13,4 +13,9 @@ export interface UpdateReplenishmentItem {
    * @minimum 0
    */
   requestedQuantity?: number;
+  /**
+   * Unit requestedQuantity is expressed in: the base unit or one of the article's extra units. Omitted means the base unit.
+   * @nullable
+   */
+  unitId?: string | null;
 }

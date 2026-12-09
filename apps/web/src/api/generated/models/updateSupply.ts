@@ -5,6 +5,7 @@
  * Inventory and replenishment management API
  * OpenAPI spec version: 1.0.0
  */
+import type { UpdateSupplyExtraUnitsItem } from "./updateSupplyExtraUnitsItem";
 
 export interface UpdateSupply {
   /**
@@ -26,6 +27,8 @@ export interface UpdateSupply {
   categoryId?: string;
   /** @minItems 1 */
   supplierIds?: string[];
+  /** @maxItems 20 */
+  extraUnits?: UpdateSupplyExtraUnitsItem[];
   active?: boolean;
   trackInventory?: boolean;
 }

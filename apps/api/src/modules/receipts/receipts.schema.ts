@@ -14,7 +14,7 @@ import {
 import { branches } from "../branches/branches.schema.js";
 import { inventoryDays } from "../inventory/inventory.schema.js";
 import { shipmentItems, shipments } from "../shipments/shipments.schema.js";
-import { supplies } from "../supplies/supplies.schema.js";
+import { supplies, units } from "../supplies/supplies.schema.js";
 import { users } from "../users/users.schema.js";
 
 export const receiptStatus = pgEnum("receipt_status", [
@@ -97,6 +97,10 @@ export const receiptItems = pgTable(
       .references(() => supplies.id),
     expectedQuantity: bigint("expected_quantity", { mode: "number" }).notNull(),
     receivedQuantity: bigint("received_quantity", { mode: "number" }).notNull(),
+    // Unit the quantity was captured in, when it was not the base unit, with its equivalence
+    // at that moment (see supplyUnits). Null means the base unit.
+    entryUnitId: uuid("entry_unit_id").references(() => units.id),
+    entryUnitBaseQuantity: bigint("entry_unit_base_quantity", { mode: "number" }),
     unitPriceAtReceipt: bigint("unit_price_at_receipt", { mode: "number" }).notNull(),
     receivedAmount: bigint("received_amount", { mode: "number" }).notNull(),
     condition: receiptItemCondition().notNull().default("good"),
@@ -107,6 +111,10 @@ export const receiptItems = pgTable(
     uniqueIndex("receipt_items_receipt_shipment_item_unique").on(
       table.receiptId,
       table.shipmentItemId,
+    ),
+    check(
+      "receipt_items_entry_unit_check",
+      sql`(${table.entryUnitId} is null) = (${table.entryUnitBaseQuantity} is null) and (${table.entryUnitBaseQuantity} is null or ${table.entryUnitBaseQuantity} > 0)`,
     ),
     check(
       "receipt_items_quantities_check",

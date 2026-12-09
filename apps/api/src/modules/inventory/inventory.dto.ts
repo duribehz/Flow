@@ -45,6 +45,13 @@ export const createInventoryCountDTO = z
 export const updateInventoryCountItemDTO = z.object({
   supplyId: z.uuid(),
   closingQuantity: storedQuantitySchema.nullable(),
+  unitId: z
+    .uuid()
+    .nullable()
+    .optional()
+    .describe(
+      "Unit closingQuantity is expressed in: the base unit or one of the article's extra units. Omitted means the base unit.",
+    ),
 });
 
 export const updateInventoryCountDTO = z
@@ -86,6 +93,13 @@ export const inventoryCountItemDTO = z
     openingQuantity: storedQuantitySchema.nullable(),
     receivedQuantity: storedQuantitySchema.nullable(),
     closingQuantity: storedQuantitySchema.nullable(),
+    entryUnitId: z
+      .uuid()
+      .nullable()
+      .describe("Unit the quantity was captured in; null means the article's base unit."),
+    entryUnitBaseQuantity: storedQuantitySchema
+      .nullable()
+      .describe("What one entry unit equalled in the base unit when captured, in thousandths."),
     lastCountedAt: dateTimeSchema.nullable(),
     createdAt: dateTimeSchema,
   })

@@ -35,6 +35,13 @@ export const updateReceiptNotesDTO = z
 export const updateReceiptItemDTO = z
   .object({
     receivedQuantity: storedQuantitySchema,
+    unitId: z
+      .uuid()
+      .nullable()
+      .optional()
+      .describe(
+        "Unit receivedQuantity is expressed in: the base unit or one of the article's extra units. Omitted means the base unit.",
+      ),
     condition: z.enum(receiptConditionValues),
   })
   .openapi("UpdateReceiptItem");
@@ -49,6 +56,16 @@ export const receiptItemDTO = z
     usagePurposeName: z.string(),
     expectedQuantity: storedQuantitySchema,
     receivedQuantity: storedQuantitySchema,
+    entryUnitId: z
+      .uuid()
+      .nullable()
+      .describe("Unit the received quantity was captured in; null means the base unit."),
+    entryUnitBaseQuantity: storedQuantitySchema.nullable(),
+    requestedEntryUnitId: z
+      .uuid()
+      .nullable()
+      .describe("Unit the order line was captured in; null means the base unit."),
+    requestedEntryUnitBaseQuantity: storedQuantitySchema.nullable(),
     unitPriceAtReceipt: moneyCentsSchema,
     receivedAmount: moneyCentsSchema,
     condition: z.enum(receiptConditionValues),

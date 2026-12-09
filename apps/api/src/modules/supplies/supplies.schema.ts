@@ -78,6 +78,35 @@ export const supplies = pgTable(
   ],
 );
 
+/**
+ * Extra units an article can be captured in, besides its base unit. `baseQuantity` is how much
+ * one of this unit equals in the base unit, stored in thousandths (e.g. base kg: 1 g -> 1,
+ * 1 caja de 12 kg -> 12000). Quantities are always stored in the base unit.
+ */
+export const supplyUnits = pgTable(
+  "supply_units",
+  {
+    id: uuid()
+      .primaryKey()
+      .default(sql`uuidv7()`),
+    supplyId: uuid("supply_id")
+      .notNull()
+      .references(() => supplies.id, { onDelete: "cascade" }),
+    unitId: uuid("unit_id")
+      .notNull()
+      .references(() => units.id),
+    baseQuantity: bigint("base_quantity", { mode: "number" }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("supply_units_supply_unit_unique").on(table.supplyId, table.unitId),
+    check(
+      "supply_units_base_quantity_check",
+      sql`${table.baseQuantity} between 1 and 9007199254740991`,
+    ),
+  ],
+);
+
 export const supplySuppliers = pgTable(
   "supply_suppliers",
   {

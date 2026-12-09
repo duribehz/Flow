@@ -17,6 +17,7 @@ import { shipmentItems, shipments } from "../shipments/shipments.schema.js";
 import { usagePurposes } from "../usage-purposes/usage-purposes.schema.js";
 import { users } from "../users/users.schema.js";
 import type { CreateReceiptInput, UpdateReceiptItemInput } from "./receipts.dto.js";
+import { quantityInBase, resolveEntryUnit } from "../supplies/supply-units.js";
 import { receiptItems, receipts } from "./receipts.schema.js";
 
 const receivers = alias(users, "receivers");
@@ -135,6 +136,8 @@ export class ReceiptsRepo {
           id: shipmentItems.id,
           supplyId: shipmentItems.supplyId,
           shippedQuantity: shipmentItems.shippedQuantity,
+          entryUnitId: replenishmentRequestItems.entryUnitId,
+          entryUnitBaseQuantity: replenishmentRequestItems.entryUnitBaseQuantity,
           unitPriceAtReceipt: replenishmentRequestItems.unitCost,
         })
         .from(shipmentItems)
@@ -150,6 +153,9 @@ export class ReceiptsRepo {
           supplyId: item.supplyId,
           expectedQuantity: item.shippedQuantity,
           receivedQuantity: 0,
+          // Receive in the unit the order was placed in, by default.
+          entryUnitId: item.entryUnitId,
+          entryUnitBaseQuantity: item.entryUnitBaseQuantity,
           unitPriceAtReceipt: item.unitPriceAtReceipt,
           receivedAmount: calculateReceivedAmount(0, item.unitPriceAtReceipt),
           condition: "good" as const,
@@ -211,6 +217,10 @@ export class ReceiptsRepo {
         usagePurposeName: usagePurposes.name,
         expectedQuantity: receiptItems.expectedQuantity,
         receivedQuantity: receiptItems.receivedQuantity,
+        entryUnitId: receiptItems.entryUnitId,
+        entryUnitBaseQuantity: receiptItems.entryUnitBaseQuantity,
+        requestedEntryUnitId: replenishmentRequestItems.entryUnitId,
+        requestedEntryUnitBaseQuantity: replenishmentRequestItems.entryUnitBaseQuantity,
         unitPriceAtReceipt: receiptItems.unitPriceAtReceipt,
         receivedAmount: receiptItems.receivedAmount,
         condition: receiptItems.condition,
@@ -249,14 +259,14 @@ export class ReceiptsRepo {
         .from(receiptItems)
         .where(and(eq(receiptItems.id, itemId), eq(receiptItems.receiptId, receiptId)));
       if (!currentItem) throw new AppError(404, "RECEIPT_ITEM_NOT_FOUND", "Receipt item not found");
+      const entry = await resolveEntryUnit(conn, currentItem.supplyId, input.unitId);
+      const receivedQuantity = quantityInBase(input.receivedQuantity, entry);
       const [updated] = await conn
         .update(receiptItems)
         .set({
-          receivedQuantity: input.receivedQuantity,
-          receivedAmount: calculateReceivedAmount(
-            input.receivedQuantity,
-            currentItem.unitPriceAtReceipt,
-          ),
+          receivedQuantity,
+          ...entry,
+          receivedAmount: calculateReceivedAmount(receivedQuantity, currentItem.unitPriceAtReceipt),
           condition: input.condition,
           checkedAt: new Date(),
         })

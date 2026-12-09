@@ -4,7 +4,7 @@ import { ReplenishmentsRepo } from "../replenishments.repo.js";
 export function updateReplenishmentItemUseCase(
   replenishmentId: string,
   itemId: string,
-  input: { requestedQuantity?: number; usagePurposeId?: string },
+  input: { requestedQuantity?: number; usagePurposeId?: string; unitId?: string | null },
   db: Executor = DB,
 ) {
   return new ReplenishmentsRepo(db).updateItem(
@@ -12,5 +12,6 @@ export function updateReplenishmentItemUseCase(
     itemId,
     input.requestedQuantity,
     input.usagePurposeId,
+    input.unitId,
   );
 }

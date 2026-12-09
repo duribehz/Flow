@@ -2,15 +2,15 @@ import { and, asc, eq, inArray } from "drizzle-orm";
 
 import type { Executor } from "@/shared/infrastructure/database/client.js";
 import { suppliers as suppliersTable } from "../suppliers/suppliers.schema.js";
-import type { CreateSupplyInput, UpdateSupplyInput } from "./supplies.dto.js";
-import { categories, supplies, supplySuppliers, units } from "./supplies.schema.js";
+import type { CreateSupplyInput, ExtraUnitInput, UpdateSupplyInput } from "./supplies.dto.js";
+import { categories, supplies, supplySuppliers, supplyUnits, units } from "./supplies.schema.js";
 
 export class SuppliesRepo {
   constructor(private readonly conn: Executor) {}
 
   async getSupplies() {
     const supplyRows = await this.selectSupplies().orderBy(asc(supplies.name), asc(supplies.sku));
-    return this.addSuppliers(supplyRows);
+    return this.addExtraUnits(await this.addSuppliers(supplyRows));
   }
 
   async getSupplyById(supplyId: string) {
@@ -20,12 +20,12 @@ export class SuppliesRepo {
       return undefined;
     }
 
-    const [supplyWithSuppliers] = await this.addSuppliers([supply]);
-    return supplyWithSuppliers;
+    const [supplyWithDetails] = await this.addExtraUnits(await this.addSuppliers([supply]));
+    return supplyWithDetails;
   }
 
   createSupply(input: CreateSupplyInput & { sku: string }) {
-    const { supplierIds, ...supplyInput } = input;
+    const { supplierIds, extraUnits, ...supplyInput } = input;
 
     return this.runInTransaction(async (conn) => {
       const [createdSupply] = await conn
@@ -44,6 +44,7 @@ export class SuppliesRepo {
           supplierId,
         })),
       );
+      await replaceExtraUnits(conn, createdSupply.id, supplyInput.unitId, extraUnits);
 
       return new SuppliesRepo(conn).getSupplyById(createdSupply.id);
     });
@@ -61,7 +62,7 @@ export class SuppliesRepo {
   }
 
   async updateSupply(supplyId: string, input: UpdateSupplyInput) {
-    const { supplierIds, ...fields } = input;
+    const { supplierIds, extraUnits, ...fields } = input;
 
     return this.runInTransaction(async (conn) => {
       const [updated] = await conn
@@ -81,8 +82,38 @@ export class SuppliesRepo {
           .values(supplierIds.map((supplierId) => ({ supplyId, supplierId })));
       }
 
+      const [current] = await conn
+        .select({ unitId: supplies.unitId })
+        .from(supplies)
+        .where(eq(supplies.id, supplyId));
+      if (extraUnits) {
+        await replaceExtraUnits(conn, supplyId, current!.unitId, extraUnits);
+      } else if (fields.unitId) {
+        // The new base unit can no longer also be an extra unit.
+        await conn
+          .delete(supplyUnits)
+          .where(and(eq(supplyUnits.supplyId, supplyId), eq(supplyUnits.unitId, fields.unitId)));
+      }
+
       return new SuppliesRepo(conn).getSupplyById(supplyId);
     });
+  }
+
+  async activeUnitsExist(unitIds: string[]) {
+    if (unitIds.length === 0) return true;
+    const rows = await this.conn
+      .select({ id: units.id })
+      .from(units)
+      .where(and(inArray(units.id, unitIds), eq(units.active, true)));
+    return rows.length === new Set(unitIds).size;
+  }
+
+  async getBaseUnitId(supplyId: string) {
+    const [supply] = await this.conn
+      .select({ unitId: supplies.unitId })
+      .from(supplies)
+      .where(eq(supplies.id, supplyId));
+    return supply?.unitId;
   }
 
   async updateInventoryTracking(supplyId: string, trackInventory: boolean) {
@@ -186,6 +217,39 @@ export class SuppliesRepo {
     }));
   }
 
+  private async addExtraUnits<T extends { id: string }>(supplyRows: T[]) {
+    if (supplyRows.length === 0) return supplyRows.map((supply) => ({ ...supply, extraUnits: [] }));
+
+    const unitRows = await this.conn
+      .select({
+        supplyId: supplyUnits.supplyId,
+        id: units.id,
+        name: units.name,
+        symbol: units.symbol,
+        baseQuantity: supplyUnits.baseQuantity,
+      })
+      .from(supplyUnits)
+      .innerJoin(units, eq(supplyUnits.unitId, units.id))
+      .where(
+        inArray(
+          supplyUnits.supplyId,
+          supplyRows.map((supply) => supply.id),
+        ),
+      )
+      .orderBy(asc(supplyUnits.baseQuantity));
+
+    const unitsBySupply = Map.groupBy(unitRows, (unit) => unit.supplyId);
+    return supplyRows.map((supply) => ({
+      ...supply,
+      extraUnits: (unitsBySupply.get(supply.id) ?? []).map((unit) => ({
+        id: unit.id,
+        name: unit.name,
+        symbol: unit.symbol,
+        baseQuantity: unit.baseQuantity,
+      })),
+    }));
+  }
+
   private runInTransaction<T>(callback: (conn: Executor) => Promise<T>) {
     if ("transaction" in this.conn) {
       return this.conn.transaction(callback);
@@ -196,3 +260,16 @@ export class SuppliesRepo {
 }
 
 export type Supply = Awaited<ReturnType<SuppliesRepo["getSupplies"]>>[number];
+
+async function replaceExtraUnits(
+  conn: Executor,
+  supplyId: string,
+  baseUnitId: string,
+  extraUnits: ExtraUnitInput[],
+) {
+  await conn.delete(supplyUnits).where(eq(supplyUnits.supplyId, supplyId));
+  const rows = extraUnits
+    .filter((unit) => unit.unitId !== baseUnitId)
+    .map((unit) => ({ supplyId, unitId: unit.unitId, baseQuantity: unit.baseQuantity }));
+  if (rows.length > 0) await conn.insert(supplyUnits).values(rows);
+}

@@ -7,6 +7,7 @@ import { branches } from "../branches/branches.schema.js";
 import { receiptItems, receipts } from "../receipts/receipts.schema.js";
 import { ReplenishmentsRepo } from "../replenishments/replenishments.repo.js";
 import { branchSupplySettings, categories, supplies, units } from "../supplies/supplies.schema.js";
+import { BASE_ENTRY_UNIT, quantityInBase, resolveEntryUnit } from "../supplies/supply-units.js";
 import { branchTransferItems, branchTransfers } from "../transfers/transfers.schema.js";
 import type {
   CreateInventoryCountInput,
@@ -307,10 +308,17 @@ export class InventoryRepo {
       }
 
       for (const item of input.items ?? []) {
+        const entry =
+          item.closingQuantity === null
+            ? BASE_ENTRY_UNIT
+            : await resolveEntryUnit(conn, item.supplyId, item.unitId);
+        const closingQuantity =
+          item.closingQuantity === null ? null : quantityInBase(item.closingQuantity, entry);
         await conn
           .update(inventoryCountItems)
           .set({
-            closingQuantity: item.closingQuantity,
+            closingQuantity,
+            ...entry,
             counted: item.closingQuantity !== null,
             reportedAt: item.closingQuantity !== null ? new Date() : null,
           })

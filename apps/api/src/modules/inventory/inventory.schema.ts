@@ -14,7 +14,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 import { branches } from "../branches/branches.schema.js";
-import { supplies } from "../supplies/supplies.schema.js";
+import { supplies, units } from "../supplies/supplies.schema.js";
 import { users } from "../users/users.schema.js";
 
 export const inventoryDayStatus = pgEnum("inventory_day_status", ["open", "closed"]);
@@ -104,6 +104,10 @@ export const inventoryCountItems = pgTable(
     openingQuantity: bigint("opening_quantity", { mode: "number" }),
     receivedQuantity: bigint("received_quantity", { mode: "number" }),
     closingQuantity: bigint("closing_quantity", { mode: "number" }),
+    // Unit the quantity was captured in, when it was not the base unit, with its equivalence
+    // at that moment (see supplyUnits). Null means the base unit.
+    entryUnitId: uuid("entry_unit_id").references(() => units.id),
+    entryUnitBaseQuantity: bigint("entry_unit_base_quantity", { mode: "number" }),
     lastCountedAt: timestamp("last_counted_at", { withTimezone: true }),
     reportedAt: timestamp("reported_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -117,6 +121,10 @@ export const inventoryCountItems = pgTable(
     check(
       "inventory_count_items_quantities_check",
       sql`(${table.openingQuantity} is null or ${table.openingQuantity} between 0 and 9007199254740991) and (${table.receivedQuantity} is null or ${table.receivedQuantity} between 0 and 9007199254740991) and (${table.closingQuantity} is null or ${table.closingQuantity} between 0 and 9007199254740991)`,
+    ),
+    check(
+      "inventory_count_items_entry_unit_check",
+      sql`(${table.entryUnitId} is null) = (${table.entryUnitBaseQuantity} is null) and (${table.entryUnitBaseQuantity} is null or ${table.entryUnitBaseQuantity} > 0)`,
     ),
     check(
       "inventory_count_items_counted_check",
