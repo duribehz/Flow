@@ -14,6 +14,7 @@ import {
 } from "@/api/generated/inventory/inventory";
 import { useGetSupplies } from "@/api/generated/supplies/supplies";
 import { UnitSelect } from "@/components/operational/unit-select";
+import { RequestedSuppliesSection } from "./requested-supplies-section";
 import { entryQuantityToInput, formatEntryQuantity, supplyUnitOptions } from "@/lib/supply-units";
 import { ApiError } from "@/api/http-client";
 import { PageFrame, PageHeader } from "@/components/operational/page-header";
@@ -574,6 +575,14 @@ export function CountDetailPage() {
           </div>
         )}
       </section>
+
+      <RequestedSuppliesSection
+        countId={count.id}
+        requestedSupplyIds={count.requestedSupplyIds}
+        supplies={supplies}
+        editable={isDraft}
+        onChanged={() => countQuery.mutate()}
+      />
 
       <section className="rounded-2xl border bg-card p-5">
         <label htmlFor="count-notes" className="text-sm font-semibold">

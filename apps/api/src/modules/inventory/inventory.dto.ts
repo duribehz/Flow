@@ -58,10 +58,19 @@ export const updateInventoryCountDTO = z
   .object({
     notes: notesSchema.nullable().optional(),
     items: z.array(updateInventoryCountItemDTO).optional(),
+    requestedSupplyIds: z
+      .array(z.uuid())
+      .max(500)
+      .optional()
+      .describe("Articles the branch needs, without quantities. Replaces the whole list."),
   })
-  .refine((value) => value.notes !== undefined || value.items !== undefined, {
-    message: "At least one field is required",
-  })
+  .refine(
+    (value) =>
+      value.notes !== undefined ||
+      value.items !== undefined ||
+      value.requestedSupplyIds !== undefined,
+    { message: "At least one field is required" },
+  )
   .refine(
     (value) =>
       !value.items || new Set(value.items.map((item) => item.supplyId)).size === value.items.length,
@@ -122,7 +131,12 @@ export const inventoryCountDTO = z
   .openapi("InventoryCount");
 
 export const inventoryCountDetailDTO = inventoryCountDTO
-  .extend({ items: z.array(inventoryCountItemDTO) })
+  .extend({
+    items: z.array(inventoryCountItemDTO),
+    requestedSupplyIds: z
+      .array(z.uuid())
+      .describe("Articles the branch noted it needs, in the order they were added."),
+  })
   .openapi("InventoryCountDetail");
 
 export const inventorySupplyDTO = z

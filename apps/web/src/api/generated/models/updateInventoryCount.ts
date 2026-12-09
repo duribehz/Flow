@@ -15,4 +15,9 @@ export interface UpdateInventoryCount {
    */
   notes?: string | null;
   items?: UpdateInventoryCountItemsItem[];
+  /**
+   * Articles the branch needs, without quantities. Replaces the whole list.
+   * @maxItems 500
+   */
+  requestedSupplyIds?: string[];
 }

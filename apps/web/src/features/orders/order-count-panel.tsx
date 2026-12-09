@@ -108,6 +108,48 @@ export function OrderCountPanel({
       </div>
 
       <div className="flex-1 overflow-y-auto">
+        {count && count.requestedSupplyIds.length > 0 && (
+          <section
+            aria-labelledby="panel-requested-title"
+            className="border-b bg-amber-50/60 px-5 py-3"
+          >
+            <h3
+              id="panel-requested-title"
+              className="text-xs font-semibold tracking-wide text-amber-900 uppercase"
+            >
+              Se necesitan ({count.requestedSupplyIds.length})
+            </h3>
+            <ul className="mt-2 space-y-1">
+              {count.requestedSupplyIds.map((supplyId) => {
+                const supply = supplyById.get(supplyId);
+                const inOrder = orderedSupplyIds.has(supplyId);
+                return (
+                  <li key={supplyId} className="flex items-center justify-between gap-2 text-sm">
+                    <span className="min-w-0 truncate">
+                      <span className="font-medium">
+                        {supply?.name ?? "Artículo no disponible"}
+                      </span>
+                      {inOrder && (
+                        <span className="text-xs font-medium text-emerald-700"> · En pedido</span>
+                      )}
+                    </span>
+                    {canAdd && supply?.active && (
+                      <Button
+                        variant="outline"
+                        size="icon-sm"
+                        aria-label={`Agregar ${supply.name} al pedido`}
+                        title="Agregar al pedido"
+                        onClick={() => onAdd(supplyId)}
+                      >
+                        <Plus />
+                      </Button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
         {countQuery.isLoading && (
           <p className="flex items-center justify-center gap-2 p-8 text-sm text-muted-foreground">
             <Loader2 className="size-4 animate-spin" /> Cargando existencias...

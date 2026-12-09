@@ -10,4 +10,6 @@ import type { InventoryCountItem } from "./inventoryCountItem";
 
 export type InventoryCountDetail = InventoryCount & {
   items: InventoryCountItem[];
+  /** Articles the branch noted it needs, in the order they were added. */
+  requestedSupplyIds: string[];
 };

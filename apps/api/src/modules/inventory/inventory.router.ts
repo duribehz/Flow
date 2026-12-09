@@ -370,7 +370,7 @@ function toDayResponse(day: InventoryDay) {
   };
 }
 
-function toCountSummaryResponse(count: Omit<InventoryCount, "items">) {
+function toCountSummaryResponse(count: Omit<InventoryCount, "items" | "requestedSupplyIds">) {
   return {
     ...count,
     submittedAt: count.submittedAt?.toISOString() ?? null,
@@ -382,6 +382,7 @@ function toCountSummaryResponse(count: Omit<InventoryCount, "items">) {
 function toCountResponse(count: InventoryCount) {
   return {
     ...toCountSummaryResponse(count),
+    requestedSupplyIds: count.requestedSupplyIds,
     items: count.items.map((item) => ({
       ...item,
       lastCountedAt: item.lastCountedAt?.toISOString() ?? null,

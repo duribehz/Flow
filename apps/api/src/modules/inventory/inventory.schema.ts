@@ -133,6 +133,29 @@ export const inventoryCountItems = pgTable(
   ],
 );
 
+/** Articles the branch says it needs, noted while taking a count (no quantities). */
+export const inventoryCountRequestedSupplies = pgTable(
+  "inventory_count_requested_supplies",
+  {
+    id: uuid()
+      .primaryKey()
+      .default(sql`uuidv7()`),
+    inventoryCountId: uuid("inventory_count_id")
+      .notNull()
+      .references(() => inventoryCounts.id, { onDelete: "cascade" }),
+    supplyId: uuid("supply_id")
+      .notNull()
+      .references(() => supplies.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("inventory_count_requested_supplies_unique").on(
+      table.inventoryCountId,
+      table.supplyId,
+    ),
+  ],
+);
+
 export const inventoryMovementKind = pgEnum("inventory_movement_kind", [
   "transfer_out",
   "transfer_in",

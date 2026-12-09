@@ -16,6 +16,7 @@ import type {
 } from "./inventory.dto.js";
 import {
   inventoryCountItems,
+  inventoryCountRequestedSupplies,
   inventoryCounts,
   inventoryDays,
   inventoryMovements,
@@ -155,7 +156,7 @@ export class InventoryRepo {
       ];
 
       if (candidateSupplyIds.length === 0) {
-        return { ...count, items: [] };
+        return { ...count, items: [], requestedSupplyIds: [] as string[] };
       }
 
       const allSupplies = await conn
@@ -187,7 +188,7 @@ export class InventoryRepo {
         )
         .returning();
 
-      return { ...count, items };
+      return { ...count, items, requestedSupplyIds: [] as string[] };
     });
   }
 
@@ -237,7 +238,15 @@ export class InventoryRepo {
       .select()
       .from(inventoryCountItems)
       .where(eq(inventoryCountItems.inventoryCountId, countId));
-    return { ...count, items };
+    const requested = await conn
+      .select({ supplyId: inventoryCountRequestedSupplies.supplyId })
+      .from(inventoryCountRequestedSupplies)
+      .where(eq(inventoryCountRequestedSupplies.inventoryCountId, countId))
+      .orderBy(
+        asc(inventoryCountRequestedSupplies.createdAt),
+        asc(inventoryCountRequestedSupplies.id),
+      );
+    return { ...count, items, requestedSupplyIds: requested.map((row) => row.supplyId) };
   }
 
   updateInventoryCount(countId: string, input: UpdateInventoryCountInput) {
@@ -330,8 +339,51 @@ export class InventoryRepo {
           );
       }
 
+      if (input.requestedSupplyIds) {
+        await this.replaceRequestedSupplies(countId, input.requestedSupplyIds, current, conn);
+      }
+
       return (await this.getInventoryCount(countId, conn))!;
     });
+  }
+
+  /** Replaces the count's "needed" list, keeping the original order of articles already in it. */
+  private async replaceRequestedSupplies(
+    countId: string,
+    requestedSupplyIds: string[],
+    current: { requestedSupplyIds: string[] },
+    conn: Executor,
+  ) {
+    const wanted = [...new Set(requestedSupplyIds)];
+    const added = wanted.filter((supplyId) => !current.requestedSupplyIds.includes(supplyId));
+    if (added.length > 0) {
+      const available = await conn
+        .select({ id: supplies.id })
+        .from(supplies)
+        .where(and(inArray(supplies.id, added), eq(supplies.active, true)));
+      if (available.length !== added.length) {
+        throw new AppError(404, "SUPPLY_NOT_AVAILABLE", "One or more supplies are unavailable");
+      }
+    }
+
+    const removed = current.requestedSupplyIds.filter((supplyId) => !wanted.includes(supplyId));
+    if (removed.length > 0) {
+      await conn
+        .delete(inventoryCountRequestedSupplies)
+        .where(
+          and(
+            eq(inventoryCountRequestedSupplies.inventoryCountId, countId),
+            inArray(inventoryCountRequestedSupplies.supplyId, removed),
+          ),
+        );
+    }
+    // One row at a time so created_at keeps the order they were picked in.
+    for (const supplyId of added) {
+      await conn
+        .insert(inventoryCountRequestedSupplies)
+        .values({ inventoryCountId: countId, supplyId })
+        .onConflictDoNothing();
+    }
   }
 
   submitInventoryCount(countId: string, actorId: string) {
