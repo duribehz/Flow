@@ -166,7 +166,7 @@ export function AppShell() {
           <SidebarContent pathname={pathname} groups={visibleNavigationGroups} />
         </aside>
       ) : (
-        <aside className="fixed inset-y-0 left-0 z-50 hidden w-16 flex-col items-center gap-2 border-r border-white/10 bg-[#08080a] py-4 lg:flex">
+        <aside className="fixed inset-y-0 left-0 z-50 hidden w-16 flex-col items-center gap-2 border-r border-neutral-200 bg-white py-4 lg:flex">
           <FlowLogo className="mb-2 size-9" />
           <nav aria-label="Navegación principal" className="flex flex-col items-center gap-1">
             {visibleItems.map((item) => {
@@ -181,8 +181,8 @@ export function AppShell() {
                   aria-current={active ? "page" : undefined}
                   className={`flex size-10 items-center justify-center rounded-xl transition-colors ${
                     active
-                      ? "bg-[#2b2b2e] text-white"
-                      : "text-neutral-400 hover:bg-white/10 hover:text-white"
+                      ? "bg-neutral-100 text-neutral-950"
+                      : "text-neutral-500 hover:bg-neutral-100 hover:text-neutral-950"
                   }`}
                 >
                   <Icon className="size-5" />
@@ -211,7 +211,7 @@ export function AppShell() {
               variant="ghost"
               size="icon"
               aria-label="Cerrar navegación"
-              className="absolute top-5 right-4 z-10 text-neutral-400 hover:bg-white/10 hover:text-white"
+              className="absolute top-5 right-4 z-10 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-950"
               onClick={() => setIsNavigationOpen(false)}
             >
               <X className="size-5" />
@@ -296,12 +296,12 @@ function SidebarContent({
   onNavigate?: () => void;
 }) {
   return (
-    <div className="flex h-full w-full flex-col border-r border-white/10 bg-[#08080a] text-neutral-400">
+    <div className="flex h-full w-full flex-col border-r border-neutral-200 bg-white text-neutral-600">
       <div className="flex h-[76px] items-center gap-3 px-5">
         <FlowLogo className="size-9 shrink-0" />
         <div>
-          <p className="text-lg leading-6 font-semibold tracking-tight text-white">Flow</p>
-          <p className="mt-1 text-[10px] font-medium tracking-[0.2em] text-neutral-500 uppercase">
+          <p className="text-lg leading-6 font-semibold tracking-tight text-neutral-950">Flow</p>
+          <p className="mt-1 text-[10px] font-medium tracking-[0.2em] text-neutral-400 uppercase">
             Supply Manager
           </p>
         </div>
@@ -310,7 +310,7 @@ function SidebarContent({
       <nav aria-label="Navegación principal" className="flex-1 overflow-y-auto px-3 py-2">
         {groups.map((group) => (
           <div key={group.label} className="mb-6">
-            <p className="mb-2 px-3 text-[10px] font-semibold tracking-[0.2em] text-neutral-600 uppercase">
+            <p className="mb-2 px-3 text-[10px] font-semibold tracking-[0.2em] text-neutral-400 uppercase">
               {group.label}
             </p>
             <div className="space-y-1">
@@ -325,8 +325,8 @@ function SidebarContent({
                     onClick={onNavigate}
                     className={`flex h-10 items-center gap-3 rounded-xl px-3 text-sm transition-colors ${
                       isActive
-                        ? "bg-[#2b2b2e] font-medium text-white"
-                        : "hover:bg-white/5 hover:text-white"
+                        ? "bg-neutral-100 font-medium text-neutral-950"
+                        : "hover:bg-neutral-50 hover:text-neutral-950"
                     }`}
                   >
                     <Icon className="size-4 shrink-0" />
@@ -474,7 +474,7 @@ function FlowLogo({ className }: { className?: string }) {
       src="/favicon.svg"
       alt=""
       aria-hidden="true"
-      className={`rounded-xl ring-1 ring-white/15 ${className ?? ""}`}
+      className={`rounded-xl ring-1 ring-neutral-200 ${className ?? ""}`}
     />
   );
 }
