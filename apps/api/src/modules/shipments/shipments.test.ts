@@ -13,7 +13,7 @@ const requestId = "10000000-0000-4000-8000-000000000002";
 const now = new Date("2026-10-24T12:00:00.000Z");
 const shipment: ShipmentDetail = {
   id: shipmentId,
-  shipmentNumber: "SHP-001",
+  shipmentNumber: "5E6F7A8B",
   branch: { id: "10000000-0000-4000-8000-000000000003", name: "Centro" },
   replenishmentRequestId: requestId,
   status: "dispatched",

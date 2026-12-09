@@ -8,7 +8,9 @@ import { users } from "../users/users.schema.js";
 export const expenses = pgTable(
   "expenses",
   {
-    id: uuid().primaryKey().defaultRandom(),
+    id: uuid()
+      .primaryKey()
+      .default(sql`uuidv7()`),
     concept: text().notNull(),
     amount: bigint({ mode: "number" }).notNull(),
     expenseDate: date("expense_date").notNull(),

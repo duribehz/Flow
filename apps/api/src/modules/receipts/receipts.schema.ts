@@ -50,7 +50,9 @@ export const incidentStatus = pgEnum("incident_status", [
 export const receipts = pgTable(
   "receipts",
   {
-    id: uuid().primaryKey().defaultRandom(),
+    id: uuid()
+      .primaryKey()
+      .default(sql`uuidv7()`),
     receiptNumber: text("receipt_number").notNull(),
     shipmentId: uuid("shipment_id")
       .notNull()
@@ -81,7 +83,9 @@ export const receipts = pgTable(
 export const receiptItems = pgTable(
   "receipt_items",
   {
-    id: uuid().primaryKey().defaultRandom(),
+    id: uuid()
+      .primaryKey()
+      .default(sql`uuidv7()`),
     receiptId: uuid("receipt_id")
       .notNull()
       .references(() => receipts.id, { onDelete: "cascade" }),
@@ -114,7 +118,9 @@ export const receiptItems = pgTable(
 export const incidents = pgTable(
   "incidents",
   {
-    id: uuid().primaryKey().defaultRandom(),
+    id: uuid()
+      .primaryKey()
+      .default(sql`uuidv7()`),
     incidentNumber: text("incident_number").notNull(),
     receiptId: uuid("receipt_id")
       .notNull()

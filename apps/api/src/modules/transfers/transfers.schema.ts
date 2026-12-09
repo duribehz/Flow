@@ -26,7 +26,9 @@ export const branchTransferStatus = pgEnum("branch_transfer_status", [
 export const branchTransfers = pgTable(
   "branch_transfers",
   {
-    id: uuid().primaryKey().defaultRandom(),
+    id: uuid()
+      .primaryKey()
+      .default(sql`uuidv7()`),
     transferNumber: text("transfer_number").notNull(),
     fromBranchId: uuid("from_branch_id")
       .notNull()
@@ -66,7 +68,9 @@ export const branchTransfers = pgTable(
 export const branchTransferItems = pgTable(
   "branch_transfer_items",
   {
-    id: uuid().primaryKey().defaultRandom(),
+    id: uuid()
+      .primaryKey()
+      .default(sql`uuidv7()`),
     transferId: uuid("transfer_id")
       .notNull()
       .references(() => branchTransfers.id, { onDelete: "cascade" }),

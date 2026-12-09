@@ -15,7 +15,7 @@ const receiptItemId = "10000000-0000-4000-8000-000000000003";
 const now = new Date("2026-10-24T12:00:00.000Z");
 const receipt: ReceiptDetail = {
   id: receiptId,
-  receiptNumber: "REC-001",
+  receiptNumber: "9C0D1E2F",
   shipmentId,
   inventoryDayId: "10000000-0000-4000-8000-000000000004",
   businessDate: "2026-10-24",

@@ -10,7 +10,7 @@ import type { ReplenishmentDetail, SubmittedReplenishment } from "./replenishmen
 
 const submittedReplenishment: SubmittedReplenishment = {
   id: "10000000-0000-4000-8000-000000000001",
-  requestNumber: "REQ-001",
+  requestNumber: "1A2B3C4D",
   branch: {
     id: "20000000-0000-4000-8000-000000000001",
     name: "Centro",

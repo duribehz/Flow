@@ -18,7 +18,9 @@ export const userRole = pgEnum("user_role", ["manager", "admin", "super_admin"])
 export const users = pgTable(
   "users",
   {
-    id: uuid().primaryKey().defaultRandom(),
+    id: uuid()
+      .primaryKey()
+      .default(sql`uuidv7()`),
     userName: text("user_name").notNull(),
     // Nullable only because users created before names existed have none; new users must have both.
     firstName: text("first_name"),

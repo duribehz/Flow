@@ -56,7 +56,7 @@ export function DeleteRowCell({
   description,
   onDelete,
 }: {
-  /** Accessible name, e.g. "Borrar pedido REQ-0001". */
+  /** Accessible name, e.g. "Borrar pedido 78461FBF". */
   label: string;
   title: string;
   description: string;

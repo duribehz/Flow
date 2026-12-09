@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { generateShortCode } from "@/shared/domain/short-code.js";
 
 import { and, asc, eq } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
@@ -40,7 +40,7 @@ export class IncidentsRepo {
     const [incident] = await this.conn
       .insert(incidents)
       .values({
-        incidentNumber: `INC-${randomUUID().replaceAll("-", "").slice(0, 12).toUpperCase()}`,
+        incidentNumber: generateShortCode(),
         receiptId: input.receiptId,
         receiptItemId: input.receiptItemId,
         type: input.type,

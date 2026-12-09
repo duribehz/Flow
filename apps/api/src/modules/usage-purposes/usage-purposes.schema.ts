@@ -4,7 +4,9 @@ import { boolean, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-or
 export const usagePurposes = pgTable(
   "usage_purposes",
   {
-    id: uuid().primaryKey().defaultRandom(),
+    id: uuid()
+      .primaryKey()
+      .default(sql`uuidv7()`),
     name: text().notNull(),
     description: text(),
     active: boolean().notNull().default(true),

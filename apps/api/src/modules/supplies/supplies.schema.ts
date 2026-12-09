@@ -23,7 +23,9 @@ export const branchSupplySettingMode = pgEnum("branch_supply_setting_mode", ["fi
 export const categories = pgTable(
   "categories",
   {
-    id: uuid().primaryKey().defaultRandom(),
+    id: uuid()
+      .primaryKey()
+      .default(sql`uuidv7()`),
     name: text().notNull(),
   },
   (table) => [uniqueIndex("categories_name_unique").on(table.name)],
@@ -32,7 +34,9 @@ export const categories = pgTable(
 export const units = pgTable(
   "units",
   {
-    id: uuid().primaryKey().defaultRandom(),
+    id: uuid()
+      .primaryKey()
+      .default(sql`uuidv7()`),
     name: text().notNull(),
     symbol: text().notNull(),
     active: boolean().notNull().default(true),
@@ -48,7 +52,9 @@ export const units = pgTable(
 export const supplies = pgTable(
   "supplies",
   {
-    id: uuid().primaryKey().defaultRandom(),
+    id: uuid()
+      .primaryKey()
+      .default(sql`uuidv7()`),
     sku: text().notNull(),
     name: text().notNull(),
     description: text(),
@@ -75,7 +81,9 @@ export const supplies = pgTable(
 export const supplySuppliers = pgTable(
   "supply_suppliers",
   {
-    id: uuid().primaryKey().defaultRandom(),
+    id: uuid()
+      .primaryKey()
+      .default(sql`uuidv7()`),
     supplyId: uuid("supply_id")
       .notNull()
       .references(() => supplies.id, { onDelete: "cascade" }),
@@ -93,7 +101,9 @@ export const supplySuppliers = pgTable(
 export const branchSupplySettings = pgTable(
   "branch_supply_settings",
   {
-    id: uuid().primaryKey().defaultRandom(),
+    id: uuid()
+      .primaryKey()
+      .default(sql`uuidv7()`),
     branchId: uuid("branch_id")
       .notNull()
       .references(() => branches.id, { onDelete: "cascade" }),

@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { generateShortCode } from "@/shared/domain/short-code.js";
 
 import { and, asc, desc, eq, inArray, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
@@ -105,7 +105,7 @@ export class TransfersRepo {
       const [transfer] = await conn
         .insert(branchTransfers)
         .values({
-          transferNumber: `TRF-${randomUUID().replaceAll("-", "").slice(0, 12).toUpperCase()}`,
+          transferNumber: generateShortCode(),
           fromBranchId,
           toBranchId: input.toBranchId,
           sentBusinessDate: input.businessDate,

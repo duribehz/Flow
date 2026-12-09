@@ -14,7 +14,7 @@ const now = new Date("2026-11-14T12:00:00.000Z");
 
 const transfer: Transfer = {
   id: transferId,
-  transferNumber: "TRF-0001",
+  transferNumber: "7E8F9A0B",
   fromBranch: { id: sourceBranchId, name: "Centro" },
   toBranch: { id: destinationBranchId, name: "Norte" },
   sentBusinessDate: "2026-11-14",

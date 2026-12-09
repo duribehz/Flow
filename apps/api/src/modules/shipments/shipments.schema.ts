@@ -24,7 +24,9 @@ export const shipmentStatus = pgEnum("shipment_status", ["dispatched", "delivere
 export const shipments = pgTable(
   "shipments",
   {
-    id: uuid().primaryKey().defaultRandom(),
+    id: uuid()
+      .primaryKey()
+      .default(sql`uuidv7()`),
     shipmentNumber: text("shipment_number").notNull(),
     branchId: uuid("branch_id")
       .notNull()
@@ -55,7 +57,9 @@ export const shipments = pgTable(
 export const shipmentItems = pgTable(
   "shipment_items",
   {
-    id: uuid().primaryKey().defaultRandom(),
+    id: uuid()
+      .primaryKey()
+      .default(sql`uuidv7()`),
     shipmentId: uuid("shipment_id")
       .notNull()
       .references(() => shipments.id, { onDelete: "cascade" }),

@@ -1,0 +1,1 @@
+DROP TABLE "replenishment_request_counters" CASCADE;

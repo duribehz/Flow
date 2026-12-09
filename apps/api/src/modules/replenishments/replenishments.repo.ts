@@ -1,8 +1,9 @@
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 
 import { AppError } from "@/shared/errors/app-error.js";
 import type { Executor } from "@/shared/infrastructure/database/client.js";
 import { calculateLineTotal } from "@/shared/domain/quantities.js";
+import { generateShortCode } from "@/shared/domain/short-code.js";
 import { branches } from "../branches/branches.schema.js";
 import {
   inventoryCountItems,
@@ -12,11 +13,7 @@ import {
 import { categories, supplies, units } from "../supplies/supplies.schema.js";
 import { usagePurposes } from "../usage-purposes/usage-purposes.schema.js";
 import { users } from "../users/users.schema.js";
-import {
-  replenishmentRequestCounters,
-  replenishmentRequestItems,
-  replenishmentRequests,
-} from "./replenishments.schema.js";
+import { replenishmentRequestItems, replenishmentRequests } from "./replenishments.schema.js";
 
 export type AddReplenishmentRequestItemInput = {
   supplyId: string;
@@ -58,9 +55,7 @@ export class ReplenishmentsRepo {
       );
     }
 
-    const sequence = await this.nextRequestCounter(count.branchId.slice(0, 8).toUpperCase());
-    const prefix = count.branchId.slice(0, 8).toUpperCase();
-    const requestNumber = `REQ-${prefix}-${String(sequence).padStart(6, "0")}`;
+    const requestNumber = generateShortCode();
     const [request] = await this.conn
       .insert(replenishmentRequests)
       .values({
@@ -347,18 +342,6 @@ export class ReplenishmentsRepo {
       .from(replenishmentRequests)
       .where(eq(replenishmentRequests.inventoryCountId, inventoryCountId));
     return row;
-  }
-
-  private async nextRequestCounter(branchIdPrefix: string): Promise<number> {
-    const [row] = await this.conn
-      .insert(replenishmentRequestCounters)
-      .values({ branchIdPrefix, lastSeq: 1 })
-      .onConflictDoUpdate({
-        target: replenishmentRequestCounters.branchIdPrefix,
-        set: { lastSeq: sql`${replenishmentRequestCounters.lastSeq} + 1` },
-      })
-      .returning({ lastSeq: replenishmentRequestCounters.lastSeq });
-    return row!.lastSeq;
   }
 
   private async assertDraft(replenishmentId: string, conn: Executor) {

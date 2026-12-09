@@ -3,7 +3,7 @@ import { DB, type Executor } from "@/shared/infrastructure/database/client.js";
 import type { CreateSupplyInput } from "../supplies.dto.js";
 import { SuppliesRepo } from "../supplies.repo.js";
 import { validateSupplierIds } from "../validate-supplier-ids.js";
-import { generateSupplyCode, MAX_SUPPLY_CODE_ATTEMPTS } from "../supply-code.js";
+import { generateShortCode, MAX_SHORT_CODE_ATTEMPTS } from "@/shared/domain/short-code.js";
 
 export async function createSupplyUseCase(input: CreateSupplyInput, db: Executor = DB) {
   validateSupplierIds(input.supplierIds);
@@ -27,8 +27,8 @@ export async function createSupplyUseCase(input: CreateSupplyInput, db: Executor
     throw new AppError(404, "SUPPLIER_NOT_FOUND", "One or more suppliers were not found");
   }
 
-  for (let attempt = 0; attempt < MAX_SUPPLY_CODE_ATTEMPTS; attempt++) {
-    const supply = await suppliesRepo.createSupply({ ...input, sku: generateSupplyCode() });
+  for (let attempt = 0; attempt < MAX_SHORT_CODE_ATTEMPTS; attempt++) {
+    const supply = await suppliesRepo.createSupply({ ...input, sku: generateShortCode() });
     if (supply) return supply;
   }
 

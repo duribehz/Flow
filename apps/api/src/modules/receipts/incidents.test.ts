@@ -16,7 +16,7 @@ const branchId = "10000000-0000-4000-8000-000000000004";
 const now = new Date("2026-10-24T12:00:00.000Z");
 const incident: Incident = {
   id: incidentId,
-  incidentNumber: "INC-001",
+  incidentNumber: "3A4B5C6D",
   receiptId,
   receiptItemId,
   type: "damaged",

@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import { index, inet, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 import { users } from "../users/users.schema.js";
@@ -5,7 +6,9 @@ import { users } from "../users/users.schema.js";
 export const authSessions = pgTable(
   "auth_sessions",
   {
-    id: uuid().primaryKey().defaultRandom(),
+    id: uuid()
+      .primaryKey()
+      .default(sql`uuidv7()`),
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),

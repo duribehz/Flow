@@ -27,7 +27,9 @@ export const inventoryCountStatus = pgEnum("inventory_count_status", [
 export const inventoryDays = pgTable(
   "inventory_days",
   {
-    id: uuid().primaryKey().defaultRandom(),
+    id: uuid()
+      .primaryKey()
+      .default(sql`uuidv7()`),
     branchId: uuid("branch_id")
       .notNull()
       .references(() => branches.id),
@@ -55,7 +57,9 @@ export const inventoryDays = pgTable(
 export const inventoryCounts = pgTable(
   "inventory_counts",
   {
-    id: uuid().primaryKey().defaultRandom(),
+    id: uuid()
+      .primaryKey()
+      .default(sql`uuidv7()`),
     inventoryDayId: uuid("inventory_day_id")
       .notNull()
       .references(() => inventoryDays.id, { onDelete: "cascade" }),
@@ -87,7 +91,9 @@ export const inventoryCounts = pgTable(
 export const inventoryCountItems = pgTable(
   "inventory_count_items",
   {
-    id: uuid().primaryKey().defaultRandom(),
+    id: uuid()
+      .primaryKey()
+      .default(sql`uuidv7()`),
     inventoryCountId: uuid("inventory_count_id")
       .notNull()
       .references(() => inventoryCounts.id, { onDelete: "cascade" }),
@@ -130,7 +136,9 @@ export const inventoryMovementKind = pgEnum("inventory_movement_kind", [
 export const inventoryMovements = pgTable(
   "inventory_movements",
   {
-    id: uuid().primaryKey().defaultRandom(),
+    id: uuid()
+      .primaryKey()
+      .default(sql`uuidv7()`),
     branchId: uuid("branch_id")
       .notNull()
       .references(() => branches.id),

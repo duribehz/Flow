@@ -27,7 +27,9 @@ export const purchaseOrderStatus = pgEnum("purchase_order_status", [
 export const purchaseOrders = pgTable(
   "purchase_orders",
   {
-    id: uuid().primaryKey().defaultRandom(),
+    id: uuid()
+      .primaryKey()
+      .default(sql`uuidv7()`),
     orderNumber: text("order_number").notNull(),
     supplierId: uuid("supplier_id")
       .notNull()
@@ -53,7 +55,9 @@ export const purchaseOrders = pgTable(
 export const purchaseOrderItems = pgTable(
   "purchase_order_items",
   {
-    id: uuid().primaryKey().defaultRandom(),
+    id: uuid()
+      .primaryKey()
+      .default(sql`uuidv7()`),
     purchaseOrderId: uuid("purchase_order_id")
       .notNull()
       .references(() => purchaseOrders.id, { onDelete: "cascade" }),

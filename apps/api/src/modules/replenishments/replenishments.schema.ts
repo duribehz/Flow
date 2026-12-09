@@ -3,7 +3,6 @@ import {
   bigint,
   check,
   index,
-  integer,
   pgEnum,
   pgTable,
   text,
@@ -29,7 +28,9 @@ export const replenishmentRequestStatus = pgEnum("replenishment_request_status",
 export const replenishmentRequests = pgTable(
   "replenishment_requests",
   {
-    id: uuid().primaryKey().defaultRandom(),
+    id: uuid()
+      .primaryKey()
+      .default(sql`uuidv7()`),
     requestNumber: text("request_number").notNull(),
     branchId: uuid("branch_id")
       .notNull()
@@ -57,7 +58,9 @@ export const replenishmentRequests = pgTable(
 export const replenishmentRequestItems = pgTable(
   "replenishment_request_items",
   {
-    id: uuid().primaryKey().defaultRandom(),
+    id: uuid()
+      .primaryKey()
+      .default(sql`uuidv7()`),
     replenishmentRequestId: uuid("replenishment_request_id")
       .notNull()
       .references(() => replenishmentRequests.id, { onDelete: "cascade" }),
@@ -83,8 +86,3 @@ export const replenishmentRequestItems = pgTable(
     ),
   ],
 );
-
-export const replenishmentRequestCounters = pgTable("replenishment_request_counters", {
-  branchIdPrefix: text("branch_id_prefix").primaryKey(),
-  lastSeq: integer("last_seq").notNull().default(0),
-});
