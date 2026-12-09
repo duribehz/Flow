@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pencil, Plus, RefreshCw, RotateCcw, Trash2, UsersRound, X } from "lucide-react";
+import { Pencil, Plus, RefreshCw, RotateCcw, UsersRound, X } from "lucide-react";
 
 import type { User } from "@/api/generated/models";
 import {
@@ -11,6 +11,7 @@ import {
 import { useGetBranches } from "@/api/generated/branches/branches";
 import { ApiError } from "@/api/http-client";
 import { TableCard } from "@/components/operational/data-table";
+import { DeleteIconButton } from "@/components/operational/delete-row-button";
 import { PageFrame, PageHeader } from "@/components/operational/page-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -171,15 +172,13 @@ export function UsersPage() {
                           <Button size="sm" variant="outline" onClick={() => setEditingUser(user)}>
                             <Pencil /> Editar
                           </Button>
-                          <Button
-                            size="sm"
-                            variant="destructive"
+                          <DeleteIconButton
+                            aria-label={`Desactivar ${user.userName}`}
+                            title="Desactivar"
+                            isPending={pendingUserId === user.id}
                             disabled={pendingUserId === user.id}
                             onClick={() => void toggleActive(user)}
-                          >
-                            <Trash2 />
-                            {pendingUserId === user.id ? "Desactivando…" : "Desactivar"}
-                          </Button>
+                          />
                         </div>
                       )}
                     </TableCell>
@@ -292,14 +291,11 @@ function InactiveUsersDialog({
                       >
                         <RotateCcw /> Activar
                       </Button>
-                      <Button
-                        size="sm"
-                        variant="destructive"
+                      <DeleteIconButton
+                        aria-label={`Borrar ${user.userName}`}
                         disabled={isPending}
                         onClick={() => setConfirmingId(user.id)}
-                      >
-                        <Trash2 /> Borrar
-                      </Button>
+                      />
                     </div>
                   )}
                 </div>

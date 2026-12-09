@@ -128,3 +128,33 @@
     @apply font-sans;
   }
 }
+
+/* Printing one record (see ExportActions): only the page's <main> and the chain of
+   elements that contain it are printed, without the app shell or the page controls. */
+@media print {
+  body.printing-export *:not([data-export-path]):not([data-export-root]):not([data-export-root] *) {
+    display: none !important;
+  }
+  body.printing-export [data-export-path] {
+    display: block !important;
+    position: static !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+  }
+  body.printing-export [data-export-root] {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+  body.printing-export [data-export-root] [data-slot="button"],
+  body.printing-export [data-export-root] [data-export-ignore] {
+    display: none !important;
+  }
+  body.printing-export [data-export-root] * {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}

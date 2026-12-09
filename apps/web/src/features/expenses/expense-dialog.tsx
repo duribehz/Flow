@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { parseMoneyToCents, todayIsoDate } from "@/lib/operational-format";
+import { useFormChanged } from "@/lib/use-form-changed";
 
 const fieldClassName =
   "h-11 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
@@ -25,6 +26,7 @@ export function ExpenseDialog({
   onClose: () => void;
   onSaved: () => Promise<unknown>;
 }) {
+  const formChange = useFormChanged();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [error, setError] = useState<string>();
   const [isSaving, setIsSaving] = useState(false);
@@ -103,7 +105,7 @@ export function ExpenseDialog({
         </Button>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-5 p-6">
+      <form {...formChange.formProps} onSubmit={handleSubmit} className="space-y-5 p-6">
         <div>
           <label htmlFor="expense-concept" className="mb-2 block text-sm font-medium">
             Concepto
@@ -193,7 +195,7 @@ export function ExpenseDialog({
           >
             Cancelar
           </Button>
-          <Button type="submit" className="h-10 px-4" disabled={isSaving}>
+          <Button type="submit" className="h-10 px-4" disabled={!formChange.changed || isSaving}>
             {isSaving ? "Guardando..." : isEditing ? "Guardar cambios" : "Registrar gasto"}
           </Button>
         </div>

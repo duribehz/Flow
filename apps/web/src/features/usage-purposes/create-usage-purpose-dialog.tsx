@@ -6,6 +6,7 @@ import { ApiError } from "@/api/http-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { getApiErrorMessage } from "@/lib/api-error";
+import { useFormChanged } from "@/lib/use-form-changed";
 
 type CreateUsagePurposeDialogProps = {
   onClose: () => void;
@@ -13,6 +14,7 @@ type CreateUsagePurposeDialogProps = {
 };
 
 export function CreateUsagePurposeDialog({ onClose, onCreated }: CreateUsagePurposeDialogProps) {
+  const formChange = useFormChanged();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [error, setError] = useState<string>();
   const create = usePostUsagePurposes<ApiError>();
@@ -76,7 +78,7 @@ export function CreateUsagePurposeDialog({ onClose, onCreated }: CreateUsagePurp
         </Button>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-5 p-6">
+      <form {...formChange.formProps} onSubmit={handleSubmit} className="space-y-5 p-6">
         <div>
           <label htmlFor="usage-purpose-name" className="mb-2 block text-sm font-medium">
             Nombre
@@ -121,7 +123,11 @@ export function CreateUsagePurposeDialog({ onClose, onCreated }: CreateUsagePurp
           >
             Cancelar
           </Button>
-          <Button type="submit" className="h-10 px-4" disabled={create.isMutating}>
+          <Button
+            type="submit"
+            className="h-10 px-4"
+            disabled={!formChange.changed || create.isMutating}
+          >
             {create.isMutating ? "Guardando..." : "Guardar propósito"}
           </Button>
         </div>

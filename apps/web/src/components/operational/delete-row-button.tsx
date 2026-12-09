@@ -1,9 +1,10 @@
-import { useState, type MouseEvent } from "react";
+import { useState, type ComponentProps, type MouseEvent } from "react";
 import { Loader2, Trash2 } from "lucide-react";
 
 import { useGetAuthMe } from "@/api/generated/authentication/authentication";
 import { ApiError } from "@/api/http-client";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { TableCell, TableHead } from "@/components/ui/table";
 
 /** Only administrators may delete operational records; managers never see the button. */
@@ -11,6 +12,30 @@ export function useCanDeleteOperations() {
   const meQuery = useGetAuthMe<ApiError>();
   const role = meQuery.data?.status === 200 ? meQuery.data.data.data.role : undefined;
   return role === "admin" || role === "super_admin";
+}
+
+/** The one delete button used across the app: a red trash icon on a ghost background. */
+export function DeleteIconButton({
+  className,
+  isPending = false,
+  title = "Borrar",
+  ...props
+}: Omit<ComponentProps<typeof Button>, "children" | "variant" | "size"> & {
+  "aria-label": string;
+  isPending?: boolean;
+}) {
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon-sm"
+      title={title}
+      className={cn("text-destructive hover:bg-destructive/10 hover:text-destructive", className)}
+      {...props}
+    >
+      {isPending ? <Loader2 className="animate-spin" /> : <Trash2 />}
+    </Button>
+  );
 }
 
 export function DeleteColumnHead() {
@@ -68,16 +93,7 @@ export function DeleteRowCell({
       onClick={stop}
       onKeyDown={(event) => event.stopPropagation()}
     >
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        aria-label={label}
-        title="Borrar"
-        className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-        onClick={() => setIsOpen(true)}
-      >
-        <Trash2 />
-      </Button>
+      <DeleteIconButton aria-label={label} onClick={() => setIsOpen(true)} />
 
       {isOpen && (
         <div className="fixed inset-0 z-[70] flex cursor-default items-center justify-center bg-foreground/35 p-4 text-left">

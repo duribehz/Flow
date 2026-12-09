@@ -5,6 +5,7 @@ import { usePostCategories } from "@/api/generated/categories/categories";
 import { ApiError } from "@/api/http-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useFormChanged } from "@/lib/use-form-changed";
 
 type CreateCategoryDialogProps = {
   onClose: () => void;
@@ -17,6 +18,7 @@ const errorMessages: Record<string, string> = {
 };
 
 export function CreateCategoryDialog({ onClose, onCreated }: CreateCategoryDialogProps) {
+  const formChange = useFormChanged();
   const [submissionError, setSubmissionError] = useState<string>();
   const { trigger, isMutating } = usePostCategories<ApiError>();
 
@@ -57,7 +59,7 @@ export function CreateCategoryDialog({ onClose, onCreated }: CreateCategoryDialo
           </Button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-5 p-6">
+        <form {...formChange.formProps} onSubmit={handleSubmit} className="space-y-5 p-6">
           <div>
             <label htmlFor="category-name" className="mb-2 block text-sm font-medium">
               Nombre
@@ -83,7 +85,11 @@ export function CreateCategoryDialog({ onClose, onCreated }: CreateCategoryDialo
             <Button type="button" variant="outline" className="h-10 px-4" onClick={onClose}>
               Cancelar
             </Button>
-            <Button type="submit" className="h-10 px-4" disabled={isMutating}>
+            <Button
+              type="submit"
+              className="h-10 px-4"
+              disabled={!formChange.changed || isMutating}
+            >
               {isMutating ? "Guardando..." : "Guardar categoría"}
             </Button>
           </div>

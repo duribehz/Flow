@@ -95,7 +95,15 @@ export function ManageSuppliersDialog({
             <Button type="button" variant="outline" onClick={onClose} disabled={isMutating}>
               Cancelar
             </Button>
-            <Button type="submit" disabled={selectedIds.length === 0 || isMutating}>
+            <Button
+              type="submit"
+              disabled={
+                selectedIds.length === 0 ||
+                isMutating ||
+                (selectedIds.length === supply.suppliers.length &&
+                  supply.suppliers.every((supplier) => selectedIds.includes(supplier.id)))
+              }
+            >
               {isMutating ? "Guardando..." : "Guardar proveedores"}
             </Button>
           </div>

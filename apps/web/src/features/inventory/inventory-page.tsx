@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { CalendarDays, ClipboardList, Loader2, RefreshCw } from "lucide-react";
+import { CalendarDays, ClipboardPlus, Loader2 } from "lucide-react";
 
 import { useGetBranches } from "@/api/generated/branches/branches";
 import { useGetAuthMe } from "@/api/generated/authentication/authentication";
@@ -108,23 +108,16 @@ export function InventoryPage() {
     <PageFrame>
       <PageHeader
         title="Existencias"
-        description="Abre el día de una sucursal y continúa sus existencias desde cualquier dispositivo."
+        description="Elige la sucursal y la fecha, y crea sus existencias. Si ya existen, se abrirán para que las continúes."
         actions={
-          <>
-            {!isManager && (
-              <Button variant="outline" onClick={() => void navigate({ to: "/inventory/review" })}>
-                Bandeja de almacén
-              </Button>
-            )}
-            <Button
-              disabled={!branchId || !businessDate || isStarting}
-              title={branchId ? undefined : "Selecciona una sucursal"}
-              onClick={() => void handleStart()}
-            >
-              {isStarting ? <Loader2 className="animate-spin" /> : <ClipboardList />}
-              {isStarting ? "Preparando..." : "Abrir o continuar"}
-            </Button>
-          </>
+          <Button
+            disabled={!branchId || !businessDate || isStarting}
+            title={branchId ? undefined : "Selecciona una sucursal primero"}
+            onClick={() => void handleStart()}
+          >
+            {isStarting ? <Loader2 className="animate-spin" /> : <ClipboardPlus />}
+            {isStarting ? "Preparando..." : "Crear nueva existencia"}
+          </Button>
         }
       />
 
@@ -164,15 +157,6 @@ export function InventoryPage() {
             onChange={(event) => setBusinessDate(event.currentTarget.value)}
             className="h-9 w-auto"
           />
-          <Button
-            variant="ghost"
-            size="lg"
-            className="ml-auto"
-            disabled={isLoading}
-            onClick={() => void Promise.all([daysQuery.mutate(), countsQuery.mutate()])}
-          >
-            <RefreshCw className={isLoading ? "animate-spin" : ""} /> Actualizar
-          </Button>
         </TableToolbar>
         {actionError && (
           <p role="alert" className="text-sm font-medium text-destructive">

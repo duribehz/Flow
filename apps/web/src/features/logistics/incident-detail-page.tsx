@@ -178,7 +178,14 @@ export function IncidentDetailPage() {
                     />
                   </label>
                   <div className="flex flex-wrap gap-3">
-                    <Button type="submit" disabled={update.isMutating}>
+                    <Button
+                      type="submit"
+                      disabled={
+                        update.isMutating ||
+                        (status === incident.status &&
+                          resolution.trim() === (incident.resolution ?? "").trim())
+                      }
+                    >
                       {update.isMutating ? <Loader2 className="animate-spin" /> : <Save />}{" "}
                       {update.isMutating ? "Guardando…" : "Guardar cambios"}
                     </Button>

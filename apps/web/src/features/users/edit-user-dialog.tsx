@@ -145,7 +145,17 @@ export function EditUserDialog({ user, branches, onClose, onSaved }: EditUserDia
           <Button type="button" variant="outline" disabled={update.isMutating} onClick={onClose}>
             Cancelar
           </Button>
-          <Button type="submit" variant="default" disabled={update.isMutating}>
+          <Button
+            type="submit"
+            variant="default"
+            disabled={
+              update.isMutating ||
+              (userName.trim() === user.userName &&
+                !password &&
+                role === (user.role === "admin" ? "admin" : "manager") &&
+                (role === "admin" || branchId === (user.branch?.id ?? "")))
+            }
+          >
             {update.isMutating ? "Guardando..." : "Guardar cambios"}
           </Button>
         </div>

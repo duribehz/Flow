@@ -5,6 +5,7 @@ import { usePostSuppliers } from "@/api/generated/suppliers/suppliers";
 import { ApiError } from "@/api/http-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useFormChanged } from "@/lib/use-form-changed";
 
 type CreateSupplierDialogProps = {
   onClose: () => void;
@@ -17,6 +18,7 @@ const errorMessages: Record<string, string> = {
 };
 
 export function CreateSupplierDialog({ onClose, onCreated }: CreateSupplierDialogProps) {
+  const formChange = useFormChanged();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [submissionError, setSubmissionError] = useState<string>();
   const { trigger, isMutating } = usePostSuppliers<ApiError>();
@@ -79,7 +81,7 @@ export function CreateSupplierDialog({ onClose, onCreated }: CreateSupplierDialo
         </Button>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-5 p-6">
+      <form {...formChange.formProps} onSubmit={handleSubmit} className="space-y-5 p-6">
         <div>
           <label htmlFor="supplier-name" className="mb-2 block text-sm font-medium">
             Nombre
@@ -140,7 +142,7 @@ export function CreateSupplierDialog({ onClose, onCreated }: CreateSupplierDialo
           >
             Cancelar
           </Button>
-          <Button type="submit" className="h-10 px-4" disabled={isMutating}>
+          <Button type="submit" className="h-10 px-4" disabled={!formChange.changed || isMutating}>
             {isMutating ? "Guardando..." : "Guardar proveedor"}
           </Button>
         </div>

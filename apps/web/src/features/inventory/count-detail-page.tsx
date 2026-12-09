@@ -15,8 +15,14 @@ import {
 import { useGetSupplies } from "@/api/generated/supplies/supplies";
 import { ApiError } from "@/api/http-client";
 import { PageFrame, PageHeader } from "@/components/operational/page-header";
+import { ExportActions } from "@/components/operational/export-actions";
 import { BackButton } from "@/components/operational/back-button";
 import { StatusBadge } from "@/components/operational/status-badge";
+import {
+  matchesSupplyFilters,
+  SupplyFilters,
+  useSupplyFilters,
+} from "@/components/operational/supply-filters";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -55,6 +61,7 @@ export function CountDetailPage() {
   const [showQuantityValidation, setShowQuantityValidation] = useState(false);
   const [saved, setSaved] = useState(false);
   const [search, setSearch] = useState("");
+  const filters = useSupplyFilters();
   const [isAdding, setIsAdding] = useState(false);
   const [addSearch, setAddSearch] = useState("");
   const [addingSupplyId, setAddingSupplyId] = useState<string>();
@@ -115,13 +122,15 @@ export function CountDetailPage() {
       : [];
   const normalizedSearch = search.trim().toLowerCase();
   const visibleItems = (count?.items ?? []).filter((item) => {
-    if (!normalizedSearch) return true;
     const supply = supplyById.get(item.supplyId);
+    if (!matchesSupplyFilters(supply, filters.value)) return false;
+    if (!normalizedSearch) return true;
     return `${supply?.name ?? ""} ${supply?.sku ?? ""}`.toLowerCase().includes(normalizedSearch);
   });
   const addableSupplies = supplies.filter(
     (supply) =>
       supply.active &&
+      matchesSupplyFilters(supply, filters.value) &&
       !(count?.items ?? []).some((item) => item.supplyId === supply.id) &&
       `${supply.name} ${supply.sku}`.toLowerCase().includes(addSearch.trim().toLowerCase()),
   );
@@ -297,6 +306,9 @@ export function CountDetailPage() {
         description="Guarda cada artículo con su botón Guardar. Un campo vacío significa No contado; escribe 0 para registrar cero."
         actions={
           <>
+            <ExportActions
+              fileName={`existencias ${branchName ?? ""} ${day?.businessDate ?? ""}`}
+            />
             <StatusBadge status={count.status} />
           </>
         }
@@ -331,8 +343,9 @@ export function CountDetailPage() {
           <h2 id="items-title" className="text-lg font-semibold">
             Artículos
           </h2>
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <div className="relative">
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
+            <SupplyFilters supplies={supplies} value={filters.value} onChange={filters.setValue} />
+            <div data-export-ignore className="relative">
               <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 aria-label="Buscar artículo en existencias"
@@ -358,7 +371,7 @@ export function CountDetailPage() {
           </div>
         </div>
         {isAdding && isDraft && (
-          <Card className="space-y-3 p-4">
+          <Card data-export-ignore className="space-y-3 p-4">
             <div className="relative">
               <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
@@ -400,6 +413,10 @@ export function CountDetailPage() {
         {count.items.length === 0 ? (
           <Card className="p-8 text-center text-muted-foreground">
             Estas existencias no contienen artículos para registrar.
+          </Card>
+        ) : visibleItems.length === 0 ? (
+          <Card className="p-8 text-center text-muted-foreground">
+            Ningún artículo coincide con la búsqueda y los filtros.
           </Card>
         ) : (
           <div className="grid gap-3">
@@ -509,7 +526,7 @@ export function CountDetailPage() {
                   {isDraft && (
                     <Button
                       variant="default"
-                      className="bg-neutral-900 text-white hover:bg-neutral-800 disabled:bg-neutral-900 disabled:text-white/60 disabled:opacity-100"
+                      title={dirty ? undefined : "Sin cambios por guardar"}
                       disabled={!dirty || invalidSupplyIds.has(item.supplyId) || isBusy}
                       onClick={() => void saveRow(item.supplyId)}
                     >

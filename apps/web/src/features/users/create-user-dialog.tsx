@@ -7,6 +7,7 @@ import { ApiError } from "@/api/http-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { UserRole } from "@/api/generated/models";
+import { useFormChanged } from "@/lib/use-form-changed";
 
 type CreateUserDialogProps = {
   branches: Branch[];
@@ -15,6 +16,7 @@ type CreateUserDialogProps = {
 };
 
 export function CreateUserDialog({ branches, onClose, onCreated }: CreateUserDialogProps) {
+  const formChange = useFormChanged();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const create = usePostUsers<ApiError>();
   const [userName, setUserName] = useState("");
@@ -81,7 +83,7 @@ export function CreateUserDialog({ branches, onClose, onCreated }: CreateUserDia
         </Button>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-5 p-6">
+      <form {...formChange.formProps} onSubmit={handleSubmit} className="space-y-5 p-6">
         <label htmlFor="new-user-name" className="grid gap-2 text-sm font-medium">
           Usuario
           <Input
@@ -159,7 +161,10 @@ export function CreateUserDialog({ branches, onClose, onCreated }: CreateUserDia
           <Button type="button" variant="outline" disabled={create.isMutating} onClick={onClose}>
             Cancelar
           </Button>
-          <Button type="submit" disabled={create.isMutating || (role === "manager" && !branchId)}>
+          <Button
+            type="submit"
+            disabled={!formChange.changed || create.isMutating || (role === "manager" && !branchId)}
+          >
             {create.isMutating ? "Creando…" : "Crear usuario"}
           </Button>
         </div>

@@ -10,10 +10,17 @@ import {
   usePatchReceiptsReceiptIdItemsItemId,
   usePostReceiptsReceiptIdComplete,
 } from "@/api/generated/receipts/receipts";
+import { useGetSupplies } from "@/api/generated/supplies/supplies";
 import { ApiError } from "@/api/http-client";
+import { ExportActions } from "@/components/operational/export-actions";
 import { BackButton } from "@/components/operational/back-button";
 import { PageFrame, PageHeader } from "@/components/operational/page-header";
 import { StatusBadge } from "@/components/operational/status-badge";
+import {
+  matchesSupplyFilters,
+  SupplyFilters,
+  useSupplyFilters,
+} from "@/components/operational/supply-filters";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -48,6 +55,17 @@ export function ReceiptDetailPage() {
   const [notesFeedback, setNotesFeedback] = useState<{ tone: "success" | "error"; text: string }>();
   const [completeError, setCompleteError] = useState<string>();
   const [incidentDraft, setIncidentDraft] = useState<IncidentDraft>();
+  const suppliesQuery = useGetSupplies<ApiError>();
+  const supplies = suppliesQuery.data?.status === 200 ? suppliesQuery.data.data.data : [];
+  const supplyById = new Map(supplies.map((supply) => [supply.id, supply]));
+  const filters = useSupplyFilters();
+  const receiptSupplies = (receipt?.items ?? []).flatMap((item) => {
+    const supply = supplyById.get(item.supply.id);
+    return supply ? [supply] : [];
+  });
+  const visibleItems = (receipt?.items ?? []).filter((item) =>
+    matchesSupplyFilters(supplyById.get(item.supply.id), filters.value),
+  );
 
   useEffect(() => setNotes(receipt?.notes ?? ""), [receipt?.notes]);
 
@@ -97,7 +115,12 @@ export function ReceiptDetailPage() {
           <PageHeader
             title={receipt.receiptNumber}
             description={`${receipt.branch.name} · Fecha operativa ${formatDate(receipt.businessDate)} · ${receipt.items.length} líneas por revisar`}
-            actions={<StatusBadge status={receipt.status} />}
+            actions={
+              <>
+                <ExportActions fileName={`recepcion ${receipt.receiptNumber}`} />
+                <StatusBadge status={receipt.status} />
+              </>
+            }
           />
 
           <Card>
@@ -120,7 +143,13 @@ export function ReceiptDetailPage() {
                 />
                 <div className="flex flex-wrap items-center gap-3">
                   {editable && (
-                    <Button type="submit" variant="default" disabled={updateNotes.isMutating}>
+                    <Button
+                      type="submit"
+                      variant="default"
+                      disabled={
+                        updateNotes.isMutating || notes.trim() === (receipt.notes ?? "").trim()
+                      }
+                    >
                       {updateNotes.isMutating ? <Loader2 className="animate-spin" /> : <Save />}{" "}
                       {updateNotes.isMutating ? "Guardando…" : "Guardar notas"}
                     </Button>
@@ -134,15 +163,28 @@ export function ReceiptDetailPage() {
           </Card>
 
           <section aria-labelledby="receipt-lines" className="space-y-4">
-            <div>
-              <h2 id="receipt-lines" className="text-lg font-semibold">
-                Revisión de artículos
-              </h2>
-              <p className="text-sm text-muted-foreground">
-                Las cantidades admiten hasta tres decimales.
-              </p>
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h2 id="receipt-lines" className="text-lg font-semibold">
+                  Revisión de artículos
+                </h2>
+                <p className="text-sm text-muted-foreground">
+                  Las cantidades admiten hasta tres decimales.
+                </p>
+              </div>
+              <SupplyFilters
+                supplies={receiptSupplies}
+                value={filters.value}
+                onChange={filters.setValue}
+              />
             </div>
-            {receipt.items.map((item) => (
+            {visibleItems.length === 0 && receipt.items.length > 0 && (
+              <EmptyState
+                title="Sin coincidencias"
+                description="Ningún artículo de esta recepción coincide con los filtros."
+              />
+            )}
+            {visibleItems.map((item) => (
               <ReceiptItemEditor
                 key={item.id}
                 receiptId={receiptId}
@@ -283,6 +325,10 @@ function ReceiptItemEditor({
   }
 
   const hasIncident = condition !== "good";
+  // A line that was never reviewed must be saved once even if the defaults are right.
+  const isDirty =
+    received !== storedQuantityToInput(item.receivedQuantity) || condition !== item.condition;
+  const canSave = isDirty || !item.checkedAt;
 
   return (
     <Card className={item.checkedAt ? "border-emerald-200" : undefined}>
@@ -341,9 +387,17 @@ function ReceiptItemEditor({
           <div className="flex flex-col gap-3 sm:col-span-2">
             {editable && (
               <div>
-                <Button type="submit" variant="default" disabled={updateItem.isMutating}>
+                <Button
+                  type="submit"
+                  variant="default"
+                  disabled={!canSave || updateItem.isMutating}
+                >
                   {updateItem.isMutating ? <Loader2 className="animate-spin" /> : <Save />}{" "}
-                  {updateItem.isMutating ? "Guardando…" : "Guardar línea"}
+                  {updateItem.isMutating
+                    ? "Guardando…"
+                    : item.checkedAt && !isDirty
+                      ? "Línea guardada"
+                      : "Guardar línea"}
                 </Button>
               </div>
             )}

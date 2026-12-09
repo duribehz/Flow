@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate, useParams } from "@tanstack/react-router";
-import { Loader2, Plus, RefreshCw, Save, Search, Send, Trash2, X } from "lucide-react";
+import { Loader2, Plus, RefreshCw, Save, Search, Send, X } from "lucide-react";
 
 import { useGetBranchSupplySettings } from "@/api/generated/branch-supply-settings/branch-supply-settings";
 import { useGetInventoryLastReports } from "@/api/generated/inventory/inventory";
@@ -25,7 +25,14 @@ import { useGetReceipts } from "@/api/generated/receipts/receipts";
 import { useGetShipments } from "@/api/generated/shipments/shipments";
 import { ApiError } from "@/api/http-client";
 import { PageFrame, PageHeader } from "@/components/operational/page-header";
+import { ExportActions } from "@/components/operational/export-actions";
 import { BackButton } from "@/components/operational/back-button";
+import { DeleteIconButton } from "@/components/operational/delete-row-button";
+import {
+  matchesSupplyFilters,
+  SupplyFilters,
+  useSupplyFilters,
+} from "@/components/operational/supply-filters";
 import { StatusBadge } from "@/components/operational/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -143,6 +150,7 @@ export function OrderDetailPage() {
         description={`${order.branch.name} · Solicitado por ${order.requestedBy.userName}`}
         actions={
           <>
+            <ExportActions fileName={`pedido ${order.requestNumber}`} />
             {isDraft && (
               <Button
                 disabled={
@@ -177,7 +185,10 @@ export function OrderDetailPage() {
         </p>
       )}
       {isDraft && hasUnsavedChanges && (
-        <p className="rounded-lg bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900">
+        <p
+          data-export-ignore
+          className="rounded-lg bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900"
+        >
           Guarda las notas y cada partida modificada antes de enviar el pedido.
         </p>
       )}
@@ -199,7 +210,10 @@ export function OrderDetailPage() {
         </div>
       )}
       {isDraft && (
-        <p className="rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+        <p
+          data-export-ignore
+          className="rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-900"
+        >
           Al enviar, el pedido aparecerá directamente en Recepciones.
         </p>
       )}
@@ -406,13 +420,19 @@ function AddLineForm({
   const [purposeId, setPurposeId] = useState("");
   const [quantity, setQuantity] = useState("");
   const [error, setError] = useState("");
+  const filters = useSupplyFilters();
 
   const normalizedSearch = search.trim().toLowerCase();
-  const matches = normalizedSearch
-    ? supplies
-        .filter((supply) => `${supply.sku} ${supply.name}`.toLowerCase().includes(normalizedSearch))
-        .slice(0, 8)
-    : [];
+  const matches =
+    normalizedSearch || filters.isActive
+      ? supplies
+          .filter(
+            (supply) =>
+              matchesSupplyFilters(supply, filters.value) &&
+              `${supply.sku} ${supply.name}`.toLowerCase().includes(normalizedSearch),
+          )
+          .slice(0, 50)
+      : [];
   const selectedSupply = supplies.find((supply) => supply.id === supplyId);
   const report = selectedSupply
     ? lastReports.find((candidate) => candidate.supplyId === selectedSupply.id)
@@ -456,9 +476,18 @@ function AddLineForm({
       : null;
 
   return (
-    <Card>
-      <CardHeader>
+    <Card data-export-ignore>
+      <CardHeader className="flex flex-wrap items-center justify-between gap-3">
         <CardTitle>Agregar artículo</CardTitle>
+        <SupplyFilters
+          supplies={supplies}
+          value={filters.value}
+          onChange={(value) => {
+            filters.setValue(value);
+            setSupplyId("");
+            if (supplyId) setSearch("");
+          }}
+        />
       </CardHeader>
       <CardContent>
         <form
@@ -502,8 +531,10 @@ function AddLineForm({
                 ))}
               </ul>
             )}
-            {!selectedSupply && normalizedSearch && matches.length === 0 && (
-              <p className="mt-2 text-xs text-muted-foreground">Sin artículos con ese nombre.</p>
+            {!selectedSupply && (normalizedSearch || filters.isActive) && matches.length === 0 && (
+              <p className="mt-2 text-xs text-muted-foreground">
+                Sin artículos que coincidan con la búsqueda y los filtros.
+              </p>
             )}
             {selectedSupply && (
               <button
@@ -685,6 +716,9 @@ function OrderLine({
     setQuantity(storedQuantityToInput(item.requestedQuantity));
   }, [item.usagePurposeId, item.requestedQuantity]);
 
+  const isDirty =
+    purposeId !== item.usagePurposeId || quantity !== storedQuantityToInput(item.requestedQuantity);
+
   async function updateLine() {
     const storedQuantity = parseStoredQuantity(quantity);
     if (!purposeId || storedQuantity === null || storedQuantity === 0) {
@@ -796,21 +830,19 @@ function OrderLine({
               size="icon"
               variant="default"
               aria-label={`Guardar ${item.supply.name}`}
-              disabled={updateMutation.isMutating}
+              title={isDirty ? "Guardar cambios" : "Sin cambios por guardar"}
+              disabled={!isDirty || updateMutation.isMutating}
               onClick={() => void updateLine()}
             >
               {updateMutation.isMutating ? <Loader2 className="animate-spin" /> : <Save />}
             </Button>
-            <Button
-              size="icon"
-              variant="destructive"
-              className="bg-red-600 text-white hover:bg-red-700"
-              aria-label={`Eliminar ${item.supply.name}`}
+            <DeleteIconButton
+              className="size-8"
+              aria-label={`Borrar ${item.supply.name}`}
+              isPending={deleteMutation.isMutating}
               disabled={deleteMutation.isMutating}
               onClick={() => void removeLine()}
-            >
-              {deleteMutation.isMutating ? <Loader2 className="animate-spin" /> : <Trash2 />}
-            </Button>
+            />
           </div>
         )}
         {validationError && (

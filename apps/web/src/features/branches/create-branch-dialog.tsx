@@ -5,6 +5,7 @@ import { usePostBranches } from "@/api/generated/branches/branches";
 import { ApiError } from "@/api/http-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useFormChanged } from "@/lib/use-form-changed";
 
 type CreateBranchDialogProps = {
   onClose: () => void;
@@ -16,6 +17,7 @@ const errorMessages: Record<string, string> = {
 };
 
 export function CreateBranchDialog({ onClose, onCreated }: CreateBranchDialogProps) {
+  const formChange = useFormChanged();
   const [submissionError, setSubmissionError] = useState<string>();
   const { trigger, isMutating } = usePostBranches<ApiError>();
 
@@ -56,7 +58,7 @@ export function CreateBranchDialog({ onClose, onCreated }: CreateBranchDialogPro
           </Button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-5 p-6">
+        <form {...formChange.formProps} onSubmit={handleSubmit} className="space-y-5 p-6">
           <div>
             <label htmlFor="branch-name" className="mb-2 block text-sm font-medium">
               Nombre
@@ -82,7 +84,11 @@ export function CreateBranchDialog({ onClose, onCreated }: CreateBranchDialogPro
             <Button type="button" variant="outline" className="h-10 px-4" onClick={onClose}>
               Cancelar
             </Button>
-            <Button type="submit" className="h-10 px-4" disabled={isMutating}>
+            <Button
+              type="submit"
+              className="h-10 px-4"
+              disabled={!formChange.changed || isMutating}
+            >
               {isMutating ? "Guardando..." : "Guardar sucursal"}
             </Button>
           </div>

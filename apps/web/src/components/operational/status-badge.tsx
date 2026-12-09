@@ -19,31 +19,52 @@ const labels: Record<string, string> = {
   resolved: "Resuelto",
 };
 
+const GREEN = "bg-emerald-600";
+const RED = "bg-red-600";
+const AMBER = "bg-amber-500";
+const VIOLET = "bg-violet-600";
+const GRAY = "bg-neutral-500";
+
 const tones: Record<string, string> = {
-  draft: "bg-neutral-100 text-neutral-700 ring-neutral-200",
-  open: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-  submitted: "bg-amber-50 text-amber-800 ring-amber-200",
-  in_progress: "bg-violet-50 text-violet-700 ring-violet-200",
-  dispatched: "bg-violet-50 text-violet-700 ring-violet-200",
-  investigating: "bg-amber-50 text-amber-800 ring-amber-200",
-  rejected: "bg-red-50 text-red-700 ring-red-200",
-  cancelled: "bg-red-50 text-red-700 ring-red-200",
-  reviewed: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-  completed: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-  accepted: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-  fulfilled: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-  delivered: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-  resolved: "bg-emerald-50 text-emerald-700 ring-emerald-200",
+  draft: GRAY,
+  closed: GRAY,
+  pending: AMBER,
+  open: GREEN,
+  submitted: AMBER,
+  in_progress: VIOLET,
+  dispatched: VIOLET,
+  investigating: AMBER,
+  rejected: RED,
+  cancelled: RED,
+  reviewed: GREEN,
+  completed: GREEN,
+  accepted: GREEN,
+  fulfilled: GREEN,
+  delivered: GREEN,
+  resolved: GREEN,
 };
+
+export type BadgeTone = "green" | "red" | "amber" | "violet" | "gray";
+
+const toneClasses: Record<BadgeTone, string> = {
+  green: GREEN,
+  red: RED,
+  amber: AMBER,
+  violet: VIOLET,
+  gray: GRAY,
+};
+
+const badgeClass =
+  "inline-flex w-fit items-center rounded-full px-2.5 py-1 text-xs font-semibold text-white";
+
+/** Solid colored pill with white text, for any label that is not a workflow status. */
+export function Badge({ tone, children }: { tone: BadgeTone; children: React.ReactNode }) {
+  return <span className={cn(badgeClass, toneClasses[tone])}>{children}</span>;
+}
 
 export function StatusBadge({ status }: { status: string }) {
   return (
-    <span
-      className={cn(
-        "inline-flex w-fit items-center rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset",
-        tones[status] ?? "bg-neutral-100 text-neutral-700 ring-neutral-200",
-      )}
-    >
+    <span className={cn(badgeClass, tones[status] ?? GRAY)}>
       {labels[status] ?? status.replaceAll("_", " ")}
     </span>
   );

@@ -5,6 +5,7 @@ import type { Unit } from "@/api/generated/models/unit";
 import { ApiError } from "@/api/http-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useFormChanged } from "@/lib/use-form-changed";
 
 type CreateUnitFormProps = {
   onCancel: () => void;
@@ -17,6 +18,7 @@ const errorMessages: Record<string, string> = {
 };
 
 export function CreateUnitForm({ onCancel, onCreated }: CreateUnitFormProps) {
+  const formChange = useFormChanged();
   const [submissionError, setSubmissionError] = useState<string>();
   const { trigger, isMutating } = usePostUnits<ApiError>();
 
@@ -43,7 +45,7 @@ export function CreateUnitForm({ onCancel, onCreated }: CreateUnitFormProps) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
+    <form {...formChange.formProps} onSubmit={handleSubmit} className="space-y-5">
       <div>
         <label htmlFor="unit-name" className="mb-2 block text-sm font-medium">
           Nombre
@@ -91,7 +93,7 @@ export function CreateUnitForm({ onCancel, onCreated }: CreateUnitFormProps) {
         >
           Cancelar
         </Button>
-        <Button type="submit" className="h-10 px-4" disabled={isMutating}>
+        <Button type="submit" className="h-10 px-4" disabled={!formChange.changed || isMutating}>
           {isMutating ? "Guardando..." : "Guardar unidad"}
         </Button>
       </div>

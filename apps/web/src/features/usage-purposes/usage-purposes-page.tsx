@@ -9,6 +9,7 @@ import {
 } from "@/api/generated/usage-purposes/usage-purposes";
 import { ApiError } from "@/api/http-client";
 import { PageFrame, PageHeader } from "@/components/operational/page-header";
+import { Badge } from "@/components/operational/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -175,13 +176,9 @@ function PurposeCard({
     <Card>
       <CardHeader className="flex-row items-center justify-between gap-3">
         <CardTitle className="text-base">{purpose.name}</CardTitle>
-        <span
-          className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
-            purpose.active ? "bg-emerald-50 text-emerald-700" : "bg-muted text-muted-foreground"
-          }`}
-        >
+        <Badge tone={purpose.active ? "green" : "gray"}>
           {purpose.active ? "Activo" : "Inactivo"}
-        </span>
+        </Badge>
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSave} className="space-y-4">

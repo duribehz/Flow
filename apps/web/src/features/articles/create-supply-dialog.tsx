@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/select";
 import { CreateUnitForm } from "./create-unit-form";
 import { SupplierChecklist } from "./supplier-checklist";
+import { useFormChanged } from "@/lib/use-form-changed";
 
 type CreateSupplyDialogProps = {
   supply?: Supply;
@@ -46,6 +47,7 @@ export function CreateSupplyDialog({
   onCreated,
   onUnitCreated,
 }: CreateSupplyDialogProps) {
+  const formChange = useFormChanged();
   const isEditing = Boolean(supply);
   const [categoryId, setCategoryId] = useState(supply?.category.id ?? categories[0]?.id ?? "");
   const [unitId, setUnitId] = useState(supply?.unit.id ?? units[0]?.id ?? "");
@@ -133,7 +135,7 @@ export function CreateSupplyDialog({
             </Button>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-5 p-6">
+          <form {...formChange.formProps} onSubmit={handleSubmit} className="space-y-5 p-6">
             <div className="grid gap-5 sm:grid-cols-2">
               <Field label="Nombre" htmlFor="supply-name">
                 <Input
@@ -261,7 +263,10 @@ export function CreateSupplyDialog({
               <Button type="button" variant="outline" onClick={onClose}>
                 Cancelar
               </Button>
-              <Button type="submit" disabled={!hasReferenceData || isMutating}>
+              <Button
+                type="submit"
+                disabled={!formChange.changed || !hasReferenceData || isMutating}
+              >
                 {isMutating ? "Guardando..." : isEditing ? "Guardar cambios" : "Guardar artículo"}
               </Button>
             </div>

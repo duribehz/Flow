@@ -22,6 +22,12 @@ import type { Supply } from "@/api/generated/models";
 import { ApiError } from "@/api/http-client";
 import { TableCard, TableSearch, TableToolbar } from "@/components/operational/data-table";
 import { PageFrame, PageHeader } from "@/components/operational/page-header";
+import {
+  matchesSupplyFilters,
+  SupplyFilters,
+  useSupplyFilters,
+} from "@/components/operational/supply-filters";
+import { Badge } from "@/components/operational/status-badge";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -58,7 +64,7 @@ import { ManageSuppliersDialog } from "./manage-suppliers-dialog";
 type StatusFilter = "all" | "active" | "inactive";
 
 export function ArticlesPage() {
-  const [categoryId, setCategoryId] = useState("all");
+  const filters = useSupplyFilters();
   const [status, setStatus] = useState<StatusFilter>("all");
   const [search, setSearch] = useState("");
   const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -98,7 +104,7 @@ export function ArticlesPage() {
   const normalizedSearch = search.trim().toLowerCase();
   const visibleSupplies = supplies.filter(
     (supply) =>
-      (categoryId === "all" || supply.category.id === categoryId) &&
+      matchesSupplyFilters(supply, filters.value) &&
       (status === "all" || supply.active === (status === "active")) &&
       (!normalizedSearch ||
         `${supply.name} ${supply.sku}`.toLowerCase().includes(normalizedSearch)),
@@ -124,23 +130,7 @@ export function ArticlesPage() {
             value={search}
             onChange={(event) => setSearch(event.currentTarget.value)}
           />
-          <Select value={categoryId} onValueChange={(value) => setCategoryId(value ?? "all")}>
-            <SelectTrigger className="h-9" aria-label="Filtrar por categoría">
-              <SelectValue>
-                {categoryId === "all"
-                  ? "Todas las categorías"
-                  : categories.find((category) => category.id === categoryId)?.name}
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Todas las categorías</SelectItem>
-              {categories.map((category) => (
-                <SelectItem key={category.id} value={category.id}>
-                  {category.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <SupplyFilters supplies={supplies} value={filters.value} onChange={filters.setValue} />
           <Select
             value={status}
             onValueChange={(value) => setStatus((value as StatusFilter | null) ?? "all")}
@@ -334,9 +324,9 @@ function SupplyRow({
       </TableCell>
       <TableCell className="text-sm whitespace-nowrap">{formatMoney(supply.unitCost)}</TableCell>
       <TableCell>
-        <span className="inline-flex h-7 items-center rounded-full border bg-muted/70 px-2.5 text-xs font-semibold">
+        <Badge tone={supply.active ? "green" : "gray"}>
           {supply.active ? "Activo" : "Inactivo"}
-        </span>
+        </Badge>
       </TableCell>
       <TableCell className="text-right">
         <DropdownMenu>

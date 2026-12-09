@@ -18,6 +18,7 @@ import { useGetUsagePurposes } from "@/api/generated/usage-purposes/usage-purpos
 import { ApiError } from "@/api/http-client";
 import { PageFrame, PageHeader } from "@/components/operational/page-header";
 import { BackButton } from "@/components/operational/back-button";
+import { Badge } from "@/components/operational/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -228,6 +229,17 @@ function SupplySettingCard({
     }
   }
 
+  const savedTargets = Object.fromEntries(
+    (setting?.weeklyTargets ?? []).map((target) => [
+      target.weekday,
+      storedQuantityToInput(target.targetQuantity),
+    ]),
+  );
+  const isDirty =
+    active !== (setting?.active ?? false) ||
+    mode !== (setting?.mode ?? "on_demand") ||
+    weekdays.some(({ value }) => (targets[value] ?? "").trim() !== (savedTargets[value] ?? ""));
+
   return (
     <Card className={!active ? "opacity-80" : undefined}>
       <CardHeader className="flex-row items-center justify-between gap-3">
@@ -238,10 +250,10 @@ function SupplySettingCard({
             {supply.unit.symbol}
           </p>
         </div>
-        <span
-          className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${active ? "bg-emerald-50 text-emerald-700" : "bg-muted text-muted-foreground"}`}
-        >
-          {active ? "Incluido en existencias" : "Fuera de existencias"}
+        <span className="shrink-0">
+          <Badge tone={active ? "green" : "gray"}>
+            {active ? "Incluido en existencias" : "Fuera de existencias"}
+          </Badge>
         </span>
       </CardHeader>
       <CardContent>
@@ -315,7 +327,7 @@ function SupplySettingCard({
           <Button
             type="submit"
             variant="default"
-            disabled={mutation.isMutating || purposes.length === 0}
+            disabled={!isDirty || mutation.isMutating || purposes.length === 0}
           >
             {mutation.isMutating ? <Loader2 className="animate-spin" /> : <Save />}
             Guardar configuración

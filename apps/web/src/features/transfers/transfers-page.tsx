@@ -16,6 +16,7 @@ import { ApiError } from "@/api/http-client";
 import { TableCard, TableToolbar } from "@/components/operational/data-table";
 import {
   DeleteColumnHead,
+  DeleteIconButton,
   DeleteRowCell,
   useCanDeleteOperations,
 } from "@/components/operational/delete-row-button";
@@ -536,19 +537,15 @@ function CreateTransferDialog({
                     <span className="shrink-0 tabular-nums">
                       {formatStoredQuantity(item.quantity)} {supply?.unit.symbol}
                     </span>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
+                    <DeleteIconButton
                       aria-label={`Quitar ${supply?.name ?? "artículo"}`}
+                      title="Quitar"
                       onClick={() =>
                         setItems((current) =>
                           current.filter((line) => line.supplyId !== item.supplyId),
                         )
                       }
-                    >
-                      <X />
-                    </Button>
+                    />
                   </li>
                 );
               })}
