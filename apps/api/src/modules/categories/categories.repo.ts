@@ -1,7 +1,7 @@
-import { and, asc, eq, ne } from "drizzle-orm";
+import { and, asc, count, eq, ne } from "drizzle-orm";
 
 import type { Executor } from "@/shared/infrastructure/database/client.js";
-import { categories } from "../supplies/supplies.schema.js";
+import { categories, supplies } from "../supplies/supplies.schema.js";
 
 export type CreateCategoryInput = Pick<typeof categories.$inferInsert, "name">;
 
@@ -34,6 +34,22 @@ export class CategoriesRepo {
     const [category] = await this.conn
       .update(categories)
       .set(input)
+      .where(eq(categories.id, categoryId))
+      .returning();
+    return category;
+  }
+
+  async countSupplies(categoryId: string) {
+    const [row] = await this.conn
+      .select({ total: count() })
+      .from(supplies)
+      .where(eq(supplies.categoryId, categoryId));
+    return row?.total ?? 0;
+  }
+
+  async deleteCategory(categoryId: string) {
+    const [category] = await this.conn
+      .delete(categories)
       .where(eq(categories.id, categoryId))
       .returning();
     return category;

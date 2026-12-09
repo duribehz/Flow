@@ -6,7 +6,7 @@
  * OpenAPI spec version: 1.0.0
  */
 import useSwr from "swr";
-import type { Key, SWRConfiguration } from "swr";
+import type { Arguments, Key, SWRConfiguration } from "swr";
 
 import useSWRMutation from "swr/mutation";
 import type { SWRMutationConfiguration } from "swr/mutation";
@@ -14,6 +14,7 @@ import type { SWRMutationConfiguration } from "swr/mutation";
 import type {
   ApiError,
   CreateCategory,
+  DeleteCategoriesCategoryId200,
   GetCategories200,
   PatchCategoriesCategoryId200,
   PostCategories201,
@@ -286,6 +287,98 @@ export const usePatchCategoriesCategoryId = <TError = ApiError>(
 
   const swrKey = swrOptions?.swrKey ?? getPatchCategoriesCategoryIdMutationKey(categoryId);
   const swrFn = getPatchCategoriesCategoryIdMutationFetcher(categoryId, requestOptions);
+
+  const query = useSWRMutation(swrKey, swrFn, swrOptions);
+
+  return {
+    swrKey,
+    ...query,
+  };
+};
+export type deleteCategoriesCategoryIdResponse200 = {
+  data: DeleteCategoriesCategoryId200;
+  status: 200;
+};
+
+export type deleteCategoriesCategoryIdResponse404 = {
+  data: ApiError;
+  status: 404;
+};
+
+export type deleteCategoriesCategoryIdResponse409 = {
+  data: ApiError;
+  status: 409;
+};
+
+export type deleteCategoriesCategoryIdResponseSuccess = deleteCategoriesCategoryIdResponse200 & {
+  headers: Headers;
+};
+export type deleteCategoriesCategoryIdResponseError = (
+  | deleteCategoriesCategoryIdResponse404
+  | deleteCategoriesCategoryIdResponse409
+) & {
+  headers: Headers;
+};
+
+export type deleteCategoriesCategoryIdResponse =
+  | deleteCategoriesCategoryIdResponseSuccess
+  | deleteCategoriesCategoryIdResponseError;
+
+export const getDeleteCategoriesCategoryIdUrl = (categoryId: string) => {
+  return `/v1/categories/${categoryId}`;
+};
+
+/**
+ * @summary Delete a category that no article uses
+ */
+export const deleteCategoriesCategoryId = async (
+  categoryId: string,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<deleteCategoriesCategoryIdResponse> => {
+  return apiClient<deleteCategoriesCategoryIdResponse>(
+    getDeleteCategoriesCategoryIdUrl(categoryId),
+    {
+      ...options,
+      method: "DELETE",
+    },
+  );
+};
+
+export const getDeleteCategoriesCategoryIdMutationFetcher = (
+  categoryId: string,
+  options?: SecondParameter<typeof apiClient>,
+) => {
+  return (_: Key, __: { arg: Arguments }) => {
+    return deleteCategoriesCategoryId(categoryId, options);
+  };
+};
+export const getDeleteCategoriesCategoryIdMutationKey = (categoryId: string) =>
+  [`/v1/categories/${categoryId}`] as const;
+
+export type DeleteCategoriesCategoryIdMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteCategoriesCategoryId>>
+>;
+
+/**
+ * @summary Delete a category that no article uses
+ */
+export const useDeleteCategoriesCategoryId = <TError = ApiError>(
+  categoryId: string,
+  options?: {
+    swr?: SWRMutationConfiguration<
+      Awaited<ReturnType<typeof deleteCategoriesCategoryId>>,
+      TError,
+      Key,
+      Arguments,
+      Awaited<ReturnType<typeof deleteCategoriesCategoryId>>
+    > & { swrKey?: string };
+    request?: SecondParameter<typeof apiClient>;
+  },
+) => {
+  const { swr: swrOptions, request: requestOptions } = options ?? {};
+
+  const swrKey = swrOptions?.swrKey ?? getDeleteCategoriesCategoryIdMutationKey(categoryId);
+  const swrFn = getDeleteCategoriesCategoryIdMutationFetcher(categoryId, requestOptions);
 
   const query = useSWRMutation(swrKey, swrFn, swrOptions);
 

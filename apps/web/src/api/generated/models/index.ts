@@ -36,6 +36,7 @@ export * from "./createUnit";
 export * from "./createUsagePurpose";
 export * from "./createUser";
 export * from "./createUserRole";
+export * from "./deleteCategoriesCategoryId200";
 export * from "./deletedOperationalRecords";
 export * from "./deleteExpensesExpenseId200";
 export * from "./deleteExpensesExpenseId200Data";

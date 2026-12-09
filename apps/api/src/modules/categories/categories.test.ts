@@ -35,6 +35,20 @@ mock.module("./use-cases/update-category.usecase.js", () => ({
   },
 }));
 
+const deleteCalls: string[] = [];
+const inUseId = "10000000-0000-4000-8000-000000000009";
+
+mock.module("./use-cases/delete-category.usecase.js", () => ({
+  async deleteCategoryUseCase(categoryId: string) {
+    deleteCalls.push(categoryId);
+    if (categoryId === inUseId) {
+      const { AppError } = await import("@/shared/errors/app-error.js");
+      throw new AppError(409, "CATEGORY_IN_USE", "The category is used by 2 supplies");
+    }
+    return category;
+  },
+}));
+
 const { categoriesRouter } = await import("./categories.router.js");
 
 function createTestApp() {
@@ -102,6 +116,28 @@ describe("category routes", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ data: { id: category.id, name: "Lácteos" } });
     expect(updateCalls).toEqual([[category.id, { name: "Lácteos" }]]);
+  });
+
+  test("deletes a category", async () => {
+    deleteCalls.length = 0;
+    const response = await createTestApp().request(`/v1/categories/${category.id}`, {
+      method: "DELETE",
+    });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ data: category });
+    expect(deleteCalls).toEqual([category.id]);
+  });
+
+  test("refuses to delete a category in use", async () => {
+    const response = await createTestApp().request(`/v1/categories/${inUseId}`, {
+      method: "DELETE",
+    });
+
+    expect(response.status).toBe(409);
+    expect(((await response.json()) as { error: { code: string } }).error.code).toBe(
+      "CATEGORY_IN_USE",
+    );
   });
 
   test("rejects an invalid category ID on rename", async () => {

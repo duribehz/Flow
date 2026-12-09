@@ -10,6 +10,7 @@ import {
 } from "./categories.dto.js";
 import { createCategoryUseCase } from "./use-cases/create-category.usecase.js";
 import { getCategoriesUseCase } from "./use-cases/get-categories.usecase.js";
+import { deleteCategoryUseCase } from "./use-cases/delete-category.usecase.js";
 import { updateCategoryUseCase } from "./use-cases/update-category.usecase.js";
 
 export const categoriesRouter = new OpenAPIHono<State>({
@@ -114,6 +115,36 @@ categoriesRouter.openapi(
   async (ctx) => {
     const { categoryId } = ctx.req.valid("param");
     const category = await updateCategoryUseCase(categoryId, ctx.req.valid("json"), ctx.get("db"));
+    return ctx.json({ data: category }, 200);
+  },
+);
+
+categoriesRouter.openapi(
+  createRoute({
+    method: "delete",
+    path: "/{categoryId}",
+    operationId: "deleteCategoriesCategoryId",
+    tags: ["Categories"],
+    summary: "Delete a category that no article uses",
+    request: { params: categoryIdParamsDto },
+    responses: {
+      200: {
+        description: "Category deleted",
+        content: { "application/json": { schema: z.object({ data: categoryDtoSchema }) } },
+      },
+      404: {
+        description: "Category not found",
+        content: { "application/json": { schema: errorSchema } },
+      },
+      409: {
+        description: "Category is used by one or more articles",
+        content: { "application/json": { schema: errorSchema } },
+      },
+    },
+  }),
+  async (ctx) => {
+    const { categoryId } = ctx.req.valid("param");
+    const category = await deleteCategoryUseCase(categoryId, ctx.get("db"));
     return ctx.json({ data: category }, 200);
   },
 );

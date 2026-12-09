@@ -1,11 +1,19 @@
 import { useState } from "react";
 import { Pencil, Plus, RefreshCw, Tag } from "lucide-react";
 
-import { useGetCategories } from "@/api/generated/categories/categories";
+import {
+  deleteCategoriesCategoryId,
+  useGetCategories,
+} from "@/api/generated/categories/categories";
 import type { Category } from "@/api/generated/models";
 import { useGetSupplies } from "@/api/generated/supplies/supplies";
 import { ApiError } from "@/api/http-client";
 import { TableCard } from "@/components/operational/data-table";
+import {
+  DeleteColumnHead,
+  DeleteRowCell,
+  useCanDeleteOperations,
+} from "@/components/operational/delete-row-button";
 import { PageFrame, PageHeader } from "@/components/operational/page-header";
 import { Button } from "@/components/ui/button";
 import {
@@ -32,6 +40,8 @@ export function CategoriesPage() {
   const { data: suppliesData } = useGetSupplies<ApiError>();
   const categories = data?.data.data ?? [];
   const supplies = suppliesData?.data.data ?? [];
+  const canDelete = useCanDeleteOperations();
+  const columnCount = canDelete ? 4 : 3;
 
   return (
     <>
@@ -55,13 +65,14 @@ export function CategoriesPage() {
                 <TableHead className="w-12">
                   <span className="sr-only">Acciones</span>
                 </TableHead>
+                {canDelete && <DeleteColumnHead />}
               </TableRow>
             </TableHeader>
             <TableBody>
               {isLoading && <LoadingRows />}
               {!isLoading && error && (
                 <TableRow className="hover:bg-transparent">
-                  <TableCell colSpan={3} className="h-[280px] p-6">
+                  <TableCell colSpan={columnCount} className="h-[280px] p-6">
                     <Empty>
                       <EmptyHeader>
                         <EmptyMedia variant="icon">
@@ -80,28 +91,52 @@ export function CategoriesPage() {
               {!isLoading &&
                 !error &&
                 categories.length > 0 &&
-                categories.map((category) => (
-                  <TableRow key={category.id}>
-                    <TableCell className="font-medium">{category.name}</TableCell>
-                    <TableCell className="text-right">
-                      {supplies.filter((supply) => supply.category.id === category.id).length}
-                    </TableCell>
-                    <TableCell className="w-12 text-right">
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label={`Editar categoría ${category.name}`}
-                        title="Editar"
-                        onClick={() => setEditing(category)}
-                      >
-                        <Pencil />
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))}
+                categories.map((category) => {
+                  const supplyCount = supplies.filter(
+                    (supply) => supply.category.id === category.id,
+                  ).length;
+                  return (
+                    <TableRow key={category.id}>
+                      <TableCell className="font-medium">{category.name}</TableCell>
+                      <TableCell className="text-right">{supplyCount}</TableCell>
+                      <TableCell className="w-12 text-right">
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label={`Editar categoría ${category.name}`}
+                          title="Editar"
+                          onClick={() => setEditing(category)}
+                        >
+                          <Pencil />
+                        </Button>
+                      </TableCell>
+                      {canDelete && (
+                        <DeleteRowCell
+                          label={`Borrar categoría ${category.name}`}
+                          title={`¿Borrar la categoría ${category.name}?`}
+                          description="La categoría dejará de aparecer en el catálogo y en los filtros."
+                          disabledReason={
+                            supplyCount > 0
+                              ? `No se puede borrar: tiene ${supplyCount} ${supplyCount === 1 ? "artículo" : "artículos"}. Cámbialos de categoría primero.`
+                              : undefined
+                          }
+                          errorMessage={(cause) =>
+                            cause instanceof ApiError && cause.status === 409
+                              ? "La categoría tiene artículos. Cámbialos de categoría antes de borrarla."
+                              : undefined
+                          }
+                          onDelete={async () => {
+                            await deleteCategoriesCategoryId(category.id);
+                            await mutate();
+                          }}
+                        />
+                      )}
+                    </TableRow>
+                  );
+                })}
               {!isLoading && !error && categories.length === 0 && (
                 <TableRow className="hover:bg-transparent">
-                  <TableCell colSpan={3} className="h-[280px] p-6">
+                  <TableCell colSpan={columnCount} className="h-[280px] p-6">
                     <Empty>
                       <EmptyHeader>
                         <EmptyMedia variant="icon">
@@ -139,7 +174,7 @@ export function CategoriesPage() {
 function LoadingRows() {
   return Array.from({ length: 4 }, (_, index) => (
     <TableRow key={index} className="hover:bg-transparent">
-      <TableCell colSpan={3}>
+      <TableCell colSpan={4}>
         <div className="h-4 w-full max-w-[560px] animate-pulse rounded bg-muted" />
       </TableCell>
     </TableRow>

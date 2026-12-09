@@ -55,12 +55,18 @@ export function DeleteRowCell({
   title,
   description,
   onDelete,
+  disabledReason,
+  errorMessage,
 }: {
   /** Accessible name, e.g. "Borrar pedido 78461FBF". */
   label: string;
   title: string;
   description: string;
   onDelete: () => Promise<unknown>;
+  /** When set, the button is disabled and this explains why. */
+  disabledReason?: string;
+  /** Specific message for a failed delete; falls back to the generic one. */
+  errorMessage?: (cause: unknown) => string | undefined;
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -78,9 +84,10 @@ export function DeleteRowCell({
       setIsOpen(false);
     } catch (cause) {
       setError(
-        cause instanceof ApiError && cause.status === 403
-          ? "Solo los administradores pueden borrar registros."
-          : "No pudimos borrar el registro. Inténtalo de nuevo.",
+        errorMessage?.(cause) ??
+          (cause instanceof ApiError && cause.status === 403
+            ? "Solo los administradores pueden borrar registros."
+            : "No pudimos borrar el registro. Inténtalo de nuevo."),
       );
     } finally {
       setIsDeleting(false);
@@ -93,7 +100,15 @@ export function DeleteRowCell({
       onClick={stop}
       onKeyDown={(event) => event.stopPropagation()}
     >
-      <DeleteIconButton aria-label={label} onClick={() => setIsOpen(true)} />
+      {/* Disabled buttons ignore the pointer, so the reason lives on a wrapper. */}
+      <span className="inline-flex" title={disabledReason}>
+        <DeleteIconButton
+          aria-label={disabledReason ? `${label}: ${disabledReason}` : label}
+          title={disabledReason ? undefined : "Borrar"}
+          disabled={Boolean(disabledReason)}
+          onClick={() => setIsOpen(true)}
+        />
+      </span>
 
       {isOpen && (
         <div className="fixed inset-0 z-[70] flex cursor-default items-center justify-center bg-foreground/35 p-4 text-left">
