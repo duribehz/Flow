@@ -114,6 +114,8 @@ function useSecureCookie(url: string) {
 function serializeUser(user: {
   id: string;
   userName: string;
+  firstName: string | null;
+  lastName: string | null;
   role: "manager" | "admin" | "super_admin";
   branch: { id: string; name: string } | null;
   active: boolean;

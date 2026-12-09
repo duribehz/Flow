@@ -6,6 +6,7 @@ import { usePatchUsersUserId } from "@/api/generated/users/users";
 import { ApiError } from "@/api/http-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { displayName } from "@/lib/user-name";
 
 type EditUserDialogProps = {
   user: User;
@@ -17,6 +18,8 @@ type EditUserDialogProps = {
 export function EditUserDialog({ user, branches, onClose, onSaved }: EditUserDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const update = usePatchUsersUserId<ApiError>(user.id);
+  const [firstName, setFirstName] = useState(user.firstName ?? "");
+  const [lastName, setLastName] = useState(user.lastName ?? "");
   const [userName, setUserName] = useState(user.userName);
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<Exclude<UserRole, "super_admin">>(
@@ -42,6 +45,8 @@ export function EditUserDialog({ user, branches, onClose, onSaved }: EditUserDia
     }
     try {
       await update.trigger({
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
         userName: userName.trim(),
         role,
         branchId: role === "manager" ? branchId : null,
@@ -75,7 +80,7 @@ export function EditUserDialog({ user, branches, onClose, onSaved }: EditUserDia
           <h2 id="edit-user-title" className="text-xl font-semibold">
             Editar usuario
           </h2>
-          <p className="mt-1 text-sm text-muted-foreground">{user.userName}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{displayName(user)}</p>
         </div>
         <Button
           type="button"
@@ -89,8 +94,30 @@ export function EditUserDialog({ user, branches, onClose, onSaved }: EditUserDia
         </Button>
       </div>
       <form className="space-y-5 p-6" onSubmit={handleSubmit}>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="grid gap-2 text-sm font-medium">
+            Nombre
+            <Input
+              required
+              maxLength={100}
+              autoComplete="given-name"
+              value={firstName}
+              onChange={(event) => setFirstName(event.currentTarget.value)}
+            />
+          </label>
+          <label className="grid gap-2 text-sm font-medium">
+            Apellidos
+            <Input
+              required
+              maxLength={150}
+              autoComplete="family-name"
+              value={lastName}
+              onChange={(event) => setLastName(event.currentTarget.value)}
+            />
+          </label>
+        </div>
         <label className="grid gap-2 text-sm font-medium">
-          Nombre de usuario
+          Usuario para iniciar sesión
           <Input
             value={userName}
             onChange={(event) => setUserName(event.currentTarget.value)}
@@ -150,7 +177,9 @@ export function EditUserDialog({ user, branches, onClose, onSaved }: EditUserDia
             variant="default"
             disabled={
               update.isMutating ||
-              (userName.trim() === user.userName &&
+              (firstName.trim() === (user.firstName ?? "") &&
+                lastName.trim() === (user.lastName ?? "") &&
+                userName.trim() === user.userName &&
                 !password &&
                 role === (user.role === "admin" ? "admin" : "manager") &&
                 (role === "admin" || branchId === (user.branch?.id ?? "")))

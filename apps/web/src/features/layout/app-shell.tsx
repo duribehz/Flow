@@ -3,7 +3,6 @@ import { Link, Navigate, Outlet, useLocation, useNavigate } from "@tanstack/reac
 import {
   ArrowLeftRight,
   ChartNoAxesCombined,
-  CircleHelp,
   ClipboardCheck,
   Tag,
   Inbox,
@@ -24,6 +23,7 @@ import {
 import { useGetAuthMe, usePostAuthLogout } from "@/api/generated/authentication/authentication";
 import { ApiError } from "@/api/http-client";
 import { Button } from "@/components/ui/button";
+import { displayName, userInitials } from "@/lib/user-name";
 
 type NavigationItem = {
   label: string;
@@ -142,7 +142,7 @@ export function AppShell() {
 
   const visibleNavigationGroups = getNavigationGroups(currentUser.role);
   const userRoleLabel = getRoleLabel(currentUser.role);
-  const userInitials = currentUser.userName.slice(0, 2).toUpperCase();
+  const initials = userInitials(currentUser);
 
   async function handleLogout() {
     try {
@@ -252,9 +252,9 @@ export function AppShell() {
 
           <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             <ProfileMenu
-              userName={currentUser.userName}
+              userName={displayName(currentUser)}
               userRole={userRoleLabel}
-              userInitials={userInitials}
+              userInitials={initials}
               isLoggingOut={logout.isMutating}
               onLogout={() => void handleLogout()}
             />
@@ -263,15 +263,6 @@ export function AppShell() {
 
         <Outlet />
       </div>
-
-      <Button
-        variant="outline"
-        size="icon-lg"
-        className="fixed right-3 bottom-3 z-50 rounded-full bg-background shadow-md"
-        aria-label="Ayuda"
-      >
-        <CircleHelp className="size-5" />
-      </Button>
     </div>
   );
 }

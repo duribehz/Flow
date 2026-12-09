@@ -9,6 +9,16 @@ import type { CreateUserRole } from "./createUserRole";
 
 export interface CreateUser {
   /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  firstName: string;
+  /**
+   * @minLength 1
+   * @maxLength 150
+   */
+  lastName: string;
+  /**
    * @minLength 3
    * @maxLength 100
    */

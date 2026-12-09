@@ -1,6 +1,6 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate, useParams } from "@tanstack/react-router";
-import { Loader2, Plus, RefreshCw, Save, Search, Send, X } from "lucide-react";
+import { ClipboardList, Loader2, Plus, RefreshCw, Save, Search, Send, X } from "lucide-react";
 
 import { useGetBranchSupplySettings } from "@/api/generated/branch-supply-settings/branch-supply-settings";
 import { useGetInventoryLastReports } from "@/api/generated/inventory/inventory";
@@ -38,6 +38,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { getApiErrorMessage } from "@/lib/api-error";
+import { usePersistentFlag } from "@/lib/use-persistent-flag";
 import {
   formatDateTime,
   formatMoney,
@@ -46,6 +47,7 @@ import {
   storedQuantityToInput,
   todayIsoDate,
 } from "@/lib/operational-format";
+import { OrderCountPanel } from "./order-count-panel";
 
 export function OrderDetailPage() {
   const { orderId } = useParams({ from: "/orders/$orderId" });
@@ -61,6 +63,8 @@ export function OrderDetailPage() {
   const [notes, setNotes] = useState("");
   const [actionError, setActionError] = useState("");
   const [dirtyLineIds, setDirtyLineIds] = useState<Set<string>>(() => new Set());
+  const [isCountPanelOpen, setCountPanelOpen] = usePersistentFlag("flow.order.countPanel");
+  const [requestedSupply, setRequestedSupply] = useState<{ id: string; nonce: number }>();
 
   const order = detailQuery.data?.status === 200 ? detailQuery.data.data.data : undefined;
   const supplies = suppliesQuery.data?.status === 200 ? suppliesQuery.data.data.data : [];
@@ -142,251 +146,282 @@ export function OrderDetailPage() {
   const zeroQuantityItems = order.items.filter((item) => item.requestedQuantity <= 0);
   const hasZeroQuantityItems = zeroQuantityItems.length > 0;
 
+  function addFromCount(supplyId: string) {
+    setRequestedSupply((current) => ({ id: supplyId, nonce: (current?.nonce ?? 0) + 1 }));
+    // On small screens the panel covers the page, so get it out of the way.
+    if (!window.matchMedia("(min-width: 1024px)").matches) setCountPanelOpen(false);
+  }
+
   return (
-    <PageFrame>
-      <BackButton onClick={() => void navigate({ to: "/orders" })} />
-      <PageHeader
-        title={order.requestNumber}
-        description={`${order.branch.name} · Solicitado por ${order.requestedBy.userName}`}
-        actions={
-          <>
-            <ExportActions fileName={`pedido ${order.requestNumber}`} />
-            {isDraft && (
+    <div className={isCountPanelOpen ? "lg:pr-[440px]" : undefined}>
+      <PageFrame>
+        <BackButton onClick={() => void navigate({ to: "/orders" })} />
+        <PageHeader
+          title={order.requestNumber}
+          description={`${order.branch.name} · Solicitado por ${order.requestedBy.userName}`}
+          actions={
+            <>
               <Button
-                disabled={
-                  submitMutation.isMutating ||
-                  order.items.length === 0 ||
-                  hasUnsavedChanges ||
-                  hasZeroQuantityItems
-                }
-                title={
-                  hasUnsavedChanges
-                    ? "Guarda los cambios antes de enviar"
-                    : hasZeroQuantityItems
-                      ? "Corrige o elimina las partidas con cantidad cero"
-                      : undefined
-                }
-                onClick={() => void handleSendOrder()}
+                variant={isCountPanelOpen ? "secondary" : "outline"}
+                aria-pressed={isCountPanelOpen}
+                onClick={() => setCountPanelOpen(!isCountPanelOpen)}
               >
-                {submitMutation.isMutating ? <Loader2 className="animate-spin" /> : <Send />}
-                Enviar pedido
+                <ClipboardList /> {isCountPanelOpen ? "Ocultar existencias" : "Ver existencias"}
               </Button>
-            )}
-          </>
-        }
-      />
-
-      {actionError && (
-        <p
-          role="alert"
-          className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive"
-        >
-          {actionError}
-        </p>
-      )}
-      {isDraft && hasUnsavedChanges && (
-        <p
-          data-export-ignore
-          className="rounded-lg bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900"
-        >
-          Guarda las notas y cada partida modificada antes de enviar el pedido.
-        </p>
-      )}
-      {isDraft && hasZeroQuantityItems && (
-        <div
-          role="alert"
-          className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive"
-        >
-          <p className="font-semibold">
-            {zeroQuantityItems.length === 1
-              ? "Hay una partida con cantidad cero."
-              : `Hay ${zeroQuantityItems.length} partidas con cantidad cero.`}
-          </p>
-          <p className="mt-1">
-            Corrige la cantidad o elimina{" "}
-            {zeroQuantityItems.length === 1 ? "la partida" : "las partidas"} antes de enviar:{" "}
-            {zeroQuantityItems.map((item) => item.supply.name).join(", ")}.
-          </p>
-        </div>
-      )}
-      {isDraft && (
-        <p
-          data-export-ignore
-          className="rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-900"
-        >
-          Al enviar, el pedido aparecerá directamente en Recepciones.
-        </p>
-      )}
-
-      <Card>
-        <CardHeader className="border-b">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <CardTitle>Información general</CardTitle>
-            <StatusBadge status={shipment?.status ?? order.status} />
-          </div>
-        </CardHeader>
-        <CardContent className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          <Detail label="Sucursal" value={order.branch.name} />
-          <Detail label="Creado" value={formatDateTime(order.createdAt)} />
-          <Detail label="Enviado" value={formatDateTime(order.submittedAt)} />
-          <div className="sm:col-span-2 lg:col-span-4">
-            <label
-              htmlFor="order-notes"
-              className="text-xs font-semibold tracking-wide text-muted-foreground uppercase"
-            >
-              Notas generales
-            </label>
-            {isDraft ? (
-              <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-end">
-                <textarea
-                  id="order-notes"
-                  rows={3}
-                  maxLength={2000}
-                  value={notes}
-                  onChange={(event) => setNotes(event.currentTarget.value)}
-                  placeholder="Indicaciones para envío o recepción"
-                  className="min-h-20 flex-1 resize-y rounded-lg border border-input bg-transparent px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-                />
+              <ExportActions fileName={`pedido ${order.requestNumber}`} />
+              {isDraft && (
                 <Button
-                  variant="default"
-                  disabled={notesMutation.isMutating || notes.trim() === (order.notes ?? "")}
-                  onClick={() => {
-                    const normalizedNotes = notes.trim();
-                    void runAction(() =>
-                      notesMutation.trigger({ notes: normalizedNotes || null }),
-                    ).then((saved) => {
-                      if (saved) setNotes(normalizedNotes);
-                    });
-                  }}
+                  disabled={
+                    submitMutation.isMutating ||
+                    order.items.length === 0 ||
+                    hasUnsavedChanges ||
+                    hasZeroQuantityItems
+                  }
+                  title={
+                    hasUnsavedChanges
+                      ? "Guarda los cambios antes de enviar"
+                      : hasZeroQuantityItems
+                        ? "Corrige o elimina las partidas con cantidad cero"
+                        : undefined
+                  }
+                  onClick={() => void handleSendOrder()}
                 >
-                  {notesMutation.isMutating ? <Loader2 className="animate-spin" /> : <Save />}
-                  Guardar notas
+                  {submitMutation.isMutating ? <Loader2 className="animate-spin" /> : <Send />}
+                  Enviar pedido
                 </Button>
-              </div>
-            ) : (
-              <p className="mt-2 whitespace-pre-wrap text-sm">
-                {order.notes || "Sin notas generales."}
-              </p>
-            )}
-          </div>
-        </CardContent>
-      </Card>
+              )}
+            </>
+          }
+        />
 
-      <section aria-labelledby="order-lines-title" className="space-y-4">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 id="order-lines-title" className="text-xl font-semibold">
-              Artículos solicitados
-            </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Los costos son estimados con el costo unitario vigente.
+        {actionError && (
+          <p
+            role="alert"
+            className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive"
+          >
+            {actionError}
+          </p>
+        )}
+        {isDraft && hasUnsavedChanges && (
+          <p
+            data-export-ignore
+            className="rounded-lg bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900"
+          >
+            Guarda las notas y cada partida modificada antes de enviar el pedido.
+          </p>
+        )}
+        {isDraft && hasZeroQuantityItems && (
+          <div
+            role="alert"
+            className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive"
+          >
+            <p className="font-semibold">
+              {zeroQuantityItems.length === 1
+                ? "Hay una partida con cantidad cero."
+                : `Hay ${zeroQuantityItems.length} partidas con cantidad cero.`}
+            </p>
+            <p className="mt-1">
+              Corrige la cantidad o elimina{" "}
+              {zeroQuantityItems.length === 1 ? "la partida" : "las partidas"} antes de enviar:{" "}
+              {zeroQuantityItems.map((item) => item.supply.name).join(", ")}.
             </p>
           </div>
-          <p className="text-right text-sm text-muted-foreground">
-            Total estimado
-            <br />
-            <strong className="text-xl text-foreground">{formatMoney(total)}</strong>
-          </p>
-        </div>
-
+        )}
         {isDraft && (
-          <AddLineForm
-            supplies={supplies.filter((supply) => supply.active)}
-            purposes={purposes}
-            existingItems={order.items}
-            lastReports={lastReports}
-            settings={branchSettings}
-            isLoading={suppliesQuery.isLoading || purposesQuery.isLoading}
-            hasCatalogError={Boolean(suppliesQuery.error || purposesQuery.error)}
-            isSubmitting={addMutation.isMutating}
-            onAdd={(value) => runAction(() => addMutation.trigger(value))}
-          />
+          <p
+            data-export-ignore
+            className="rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-900"
+          >
+            Al enviar, el pedido aparecerá directamente en Recepciones.
+          </p>
         )}
 
-        {order.items.length === 0 ? (
-          <Card className="p-8 text-center text-sm text-muted-foreground">
-            {isDraft
-              ? "Agrega al menos un artículo antes de enviar el pedido."
-              : "Este pedido no tiene artículos."}
-          </Card>
-        ) : (
-          <div className="grid gap-3">
-            {order.items.map((item) => (
-              <OrderLine
-                key={item.id}
-                orderId={orderId}
-                item={item}
-                existingItems={order.items}
-                purposes={purposes}
-                editable={isDraft}
-                hasInvalidQuantity={item.requestedQuantity <= 0}
-                onChanged={async () => {
-                  await detailQuery.mutate();
-                }}
-                onError={setActionError}
-                onDirtyChange={(itemId, dirty) =>
-                  setDirtyLineIds((current) => {
-                    const next = new Set(current);
-                    if (dirty) next.add(itemId);
-                    else next.delete(itemId);
-                    return next;
-                  })
-                }
-              />
-            ))}
-          </div>
-        )}
-      </section>
-
-      {shipment && shipment.status === "dispatched" && (
-        <Card className="border-sky-200">
-          <CardHeader>
+        <Card>
+          <CardHeader className="border-b">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <CardTitle>Pedido en recepción</CardTitle>
-              <StatusBadge status={shipment.status} />
+              <CardTitle>Información general</CardTitle>
+              <StatusBadge status={shipment?.status ?? order.status} />
             </div>
           </CardHeader>
-          <CardContent>
-            {receipt ? (
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <p className="font-semibold">Recepción {receipt.receiptNumber}</p>
-                  <p className="text-sm text-muted-foreground">
-                    Continúa registrando cantidades e incidencias.
-                  </p>
+          <CardContent className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            <Detail label="Sucursal" value={order.branch.name} />
+            <Detail label="Creado" value={formatDateTime(order.createdAt)} />
+            <Detail label="Enviado" value={formatDateTime(order.submittedAt)} />
+            <div className="sm:col-span-2 lg:col-span-4">
+              <label
+                htmlFor="order-notes"
+                className="text-xs font-semibold tracking-wide text-muted-foreground uppercase"
+              >
+                Notas generales
+              </label>
+              {isDraft ? (
+                <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-end">
+                  <textarea
+                    id="order-notes"
+                    rows={3}
+                    maxLength={2000}
+                    value={notes}
+                    onChange={(event) => setNotes(event.currentTarget.value)}
+                    placeholder="Indicaciones para envío o recepción"
+                    className="min-h-20 flex-1 resize-y rounded-lg border border-input bg-transparent px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                  />
+                  <Button
+                    variant="default"
+                    disabled={notesMutation.isMutating || notes.trim() === (order.notes ?? "")}
+                    onClick={() => {
+                      const normalizedNotes = notes.trim();
+                      void runAction(() =>
+                        notesMutation.trigger({ notes: normalizedNotes || null }),
+                      ).then((saved) => {
+                        if (saved) setNotes(normalizedNotes);
+                      });
+                    }}
+                  >
+                    {notesMutation.isMutating ? <Loader2 className="animate-spin" /> : <Save />}
+                    Guardar notas
+                  </Button>
                 </div>
-                <Button
-                  variant="default"
-                  onClick={() =>
-                    void navigate({ to: "/receipts/$receiptId", params: { receiptId: receipt.id } })
-                  }
-                >
-                  Abrir recepción
-                </Button>
-              </div>
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                La recepción se está generando. Actualiza la página si no aparece en unos segundos.
-              </p>
-            )}
+              ) : (
+                <p className="mt-2 whitespace-pre-wrap text-sm">
+                  {order.notes || "Sin notas generales."}
+                </p>
+              )}
+            </div>
           </CardContent>
         </Card>
-      )}
 
-      {shipment?.status === "delivered" && (
-        <Card className="border-emerald-200 bg-emerald-50/40">
-          <CardContent className="flex flex-wrap items-center justify-between gap-3">
+        <section aria-labelledby="order-lines-title" className="space-y-4">
+          <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <p className="font-semibold">Flujo de pedido completado</p>
-              <p className="text-sm text-muted-foreground">
-                El envío fue recibido y las cantidades aceptadas se incorporaron a las existencias.
+              <h2 id="order-lines-title" className="text-xl font-semibold">
+                Artículos solicitados
+              </h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Los costos son estimados con el costo unitario vigente.
               </p>
             </div>
-            <StatusBadge status="delivered" />
-          </CardContent>
-        </Card>
+            <p className="text-right text-sm text-muted-foreground">
+              Total estimado
+              <br />
+              <strong className="text-xl text-foreground">{formatMoney(total)}</strong>
+            </p>
+          </div>
+
+          {isDraft && (
+            <AddLineForm
+              supplies={supplies.filter((supply) => supply.active)}
+              purposes={purposes}
+              existingItems={order.items}
+              lastReports={lastReports}
+              settings={branchSettings}
+              requestedSupply={requestedSupply}
+              isLoading={suppliesQuery.isLoading || purposesQuery.isLoading}
+              hasCatalogError={Boolean(suppliesQuery.error || purposesQuery.error)}
+              isSubmitting={addMutation.isMutating}
+              onAdd={(value) => runAction(() => addMutation.trigger(value))}
+            />
+          )}
+
+          {order.items.length === 0 ? (
+            <Card className="p-8 text-center text-sm text-muted-foreground">
+              {isDraft
+                ? "Agrega al menos un artículo antes de enviar el pedido."
+                : "Este pedido no tiene artículos."}
+            </Card>
+          ) : (
+            <div className="grid gap-3">
+              {order.items.map((item) => (
+                <OrderLine
+                  key={item.id}
+                  orderId={orderId}
+                  item={item}
+                  existingItems={order.items}
+                  purposes={purposes}
+                  editable={isDraft}
+                  hasInvalidQuantity={item.requestedQuantity <= 0}
+                  onChanged={async () => {
+                    await detailQuery.mutate();
+                  }}
+                  onError={setActionError}
+                  onDirtyChange={(itemId, dirty) =>
+                    setDirtyLineIds((current) => {
+                      const next = new Set(current);
+                      if (dirty) next.add(itemId);
+                      else next.delete(itemId);
+                      return next;
+                    })
+                  }
+                />
+              ))}
+            </div>
+          )}
+        </section>
+
+        {shipment && shipment.status === "dispatched" && (
+          <Card className="border-sky-200">
+            <CardHeader>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <CardTitle>Pedido en recepción</CardTitle>
+                <StatusBadge status={shipment.status} />
+              </div>
+            </CardHeader>
+            <CardContent>
+              {receipt ? (
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <p className="font-semibold">Recepción {receipt.receiptNumber}</p>
+                    <p className="text-sm text-muted-foreground">
+                      Continúa registrando cantidades e incidencias.
+                    </p>
+                  </div>
+                  <Button
+                    variant="default"
+                    onClick={() =>
+                      void navigate({
+                        to: "/receipts/$receiptId",
+                        params: { receiptId: receipt.id },
+                      })
+                    }
+                  >
+                    Abrir recepción
+                  </Button>
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  La recepción se está generando. Actualiza la página si no aparece en unos
+                  segundos.
+                </p>
+              )}
+            </CardContent>
+          </Card>
+        )}
+
+        {shipment?.status === "delivered" && (
+          <Card className="border-emerald-200 bg-emerald-50/40">
+            <CardContent className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="font-semibold">Flujo de pedido completado</p>
+                <p className="text-sm text-muted-foreground">
+                  El envío fue recibido y las cantidades aceptadas se incorporaron a las
+                  existencias.
+                </p>
+              </div>
+              <StatusBadge status="delivered" />
+            </CardContent>
+          </Card>
+        )}
+      </PageFrame>
+      {isCountPanelOpen && (
+        <OrderCountPanel
+          countId={order.inventoryCountId}
+          supplies={supplies}
+          orderedSupplyIds={new Set(order.items.map((item) => item.supply.id))}
+          canAdd={isDraft}
+          onAdd={addFromCount}
+          onClose={() => setCountPanelOpen(false)}
+        />
       )}
-    </PageFrame>
+    </div>
   );
 }
 
@@ -399,8 +434,11 @@ function AddLineForm({
   isSubmitting,
   lastReports,
   settings,
+  requestedSupply,
   onAdd,
 }: {
+  /** A supply picked from the count panel; `nonce` changes on every pick. */
+  requestedSupply?: { id: string; nonce: number };
   supplies: Supply[];
   purposes: UsagePurpose[];
   existingItems: ReplenishmentItem[];
@@ -421,6 +459,18 @@ function AddLineForm({
   const [quantity, setQuantity] = useState("");
   const [error, setError] = useState("");
   const filters = useSupplyFilters();
+  const cardRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!requestedSupply) return;
+    const supply = supplies.find((candidate) => candidate.id === requestedSupply.id);
+    if (!supply) return;
+    setSupplyId(supply.id);
+    setSearch(`${supply.sku} · ${supply.name}`);
+    setError("");
+    cardRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    document.getElementById("new-quantity")?.focus({ preventScroll: true });
+  }, [requestedSupply?.nonce]);
 
   const normalizedSearch = search.trim().toLowerCase();
   const matches =
@@ -476,7 +526,7 @@ function AddLineForm({
       : null;
 
   return (
-    <Card data-export-ignore>
+    <Card ref={cardRef} data-export-ignore>
       <CardHeader className="flex flex-wrap items-center justify-between gap-3">
         <CardTitle>Agregar artículo</CardTitle>
         <SupplyFilters

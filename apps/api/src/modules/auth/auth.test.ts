@@ -9,6 +9,8 @@ const now = new Date("2026-11-01T12:00:00.000Z");
 const user = {
   id: "10000000-0000-4000-8000-000000000001",
   userName: "dario",
+  firstName: null,
+  lastName: null,
   role: "super_admin" as const,
   branch: null,
   active: true,

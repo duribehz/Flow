@@ -9,6 +9,16 @@ import type { UpdateUserRole } from "./updateUserRole";
 
 export interface UpdateUser {
   /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  firstName?: string;
+  /**
+   * @minLength 1
+   * @maxLength 150
+   */
+  lastName?: string;
+  /**
    * @minLength 3
    * @maxLength 100
    */

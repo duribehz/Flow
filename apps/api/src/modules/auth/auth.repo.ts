@@ -73,6 +73,8 @@ export class AuthRepo {
       .select({
         id: users.id,
         userName: users.userName,
+        firstName: users.firstName,
+        lastName: users.lastName,
         role: users.role,
         branch: { id: branches.id, name: branches.name },
         active: users.active,

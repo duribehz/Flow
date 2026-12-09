@@ -20,6 +20,9 @@ export const users = pgTable(
   {
     id: uuid().primaryKey().defaultRandom(),
     userName: text("user_name").notNull(),
+    // Nullable only because users created before names existed have none; new users must have both.
+    firstName: text("first_name"),
+    lastName: text("last_name"),
     passwordHash: text("password").notNull(),
     role: userRole().notNull().default("admin"),
     branchId: uuid("branch_id").references(() => branches.id),

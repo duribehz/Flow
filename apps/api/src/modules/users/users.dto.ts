@@ -5,6 +5,8 @@ export type UserRole = (typeof userRoleValues)[number];
 
 export const createUserDTO = z
   .object({
+    firstName: z.string().trim().min(1).max(100),
+    lastName: z.string().trim().min(1).max(150),
     userName: z.string().trim().min(3).max(100).toLowerCase(),
     password: z.string().min(12).max(200),
     role: z.enum(userRoleValues),
@@ -30,6 +32,8 @@ export const createUserDTO = z
 
 export const updateUserDTO = z
   .object({
+    firstName: z.string().trim().min(1).max(100).optional(),
+    lastName: z.string().trim().min(1).max(150).optional(),
     userName: z.string().trim().min(3).max(100).toLowerCase().optional(),
     password: z.string().min(12).max(200).optional(),
     role: z.enum(["admin", "manager"]).optional(),
@@ -44,6 +48,8 @@ export const safeUserDTO = z
   .object({
     id: z.uuid(),
     userName: z.string(),
+    firstName: z.string().nullable(),
+    lastName: z.string().nullable(),
     role: z.enum(userRoleValues),
     branch: z.object({ id: z.uuid(), name: z.string() }).nullable(),
     active: z.boolean(),

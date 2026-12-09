@@ -53,6 +53,8 @@ export async function updateUserUseCase(
     branchId: nextBranchId,
   };
   if (input.userName !== undefined) fields.userName = input.userName;
+  if (input.firstName !== undefined) fields.firstName = input.firstName;
+  if (input.lastName !== undefined) fields.lastName = input.lastName;
   if (input.active !== undefined) fields.active = input.active;
   if (input.password !== undefined) {
     fields.passwordHash = await Bun.password.hash(input.password, { algorithm: "argon2id" });

@@ -19,6 +19,8 @@ export function CreateUserDialog({ branches, onClose, onCreated }: CreateUserDia
   const formChange = useFormChanged();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const create = usePostUsers<ApiError>();
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
   const [userName, setUserName] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<UserRole>("manager");
@@ -34,6 +36,8 @@ export function CreateUserDialog({ branches, onClose, onCreated }: CreateUserDia
     setError("");
     try {
       await create.trigger({
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
         userName: userName.trim(),
         password,
         role,
@@ -84,15 +88,41 @@ export function CreateUserDialog({ branches, onClose, onCreated }: CreateUserDia
       </div>
 
       <form {...formChange.formProps} onSubmit={handleSubmit} className="space-y-5 p-6">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label htmlFor="new-user-first-name" className="grid gap-2 text-sm font-medium">
+            Nombre
+            <Input
+              id="new-user-first-name"
+              required
+              maxLength={100}
+              autoComplete="given-name"
+              autoFocus
+              value={firstName}
+              onChange={(event) => setFirstName(event.currentTarget.value)}
+              className="h-11"
+            />
+          </label>
+          <label htmlFor="new-user-last-name" className="grid gap-2 text-sm font-medium">
+            Apellidos
+            <Input
+              id="new-user-last-name"
+              required
+              maxLength={150}
+              autoComplete="family-name"
+              value={lastName}
+              onChange={(event) => setLastName(event.currentTarget.value)}
+              className="h-11"
+            />
+          </label>
+        </div>
         <label htmlFor="new-user-name" className="grid gap-2 text-sm font-medium">
-          Usuario
+          Usuario para iniciar sesión
           <Input
             id="new-user-name"
             required
             minLength={3}
             maxLength={100}
             autoComplete="username"
-            autoFocus
             value={userName}
             onChange={(event) => setUserName(event.currentTarget.value)}
             className="h-11"

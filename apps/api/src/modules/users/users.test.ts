@@ -9,6 +9,8 @@ const now = new Date("2026-11-01T12:00:00.000Z");
 const user = {
   id: "10000000-0000-4000-8000-000000000001",
   userName: "manager.one",
+  firstName: "Ana",
+  lastName: "López García",
   role: "manager" as const,
   branch: { id: "20000000-0000-4000-8000-000000000001", name: "Centro" },
   active: true,
@@ -69,6 +71,8 @@ describe("user administration routes", () => {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        firstName: "Luis",
+        lastName: "Pérez",
         userName: "manager.two",
         password: "long-password-123",
         role: "manager",
@@ -77,6 +81,29 @@ describe("user administration routes", () => {
 
     expect(response.status).toBe(400);
     expect(createUserUseCase).not.toHaveBeenCalled();
+  });
+
+  test("requires first and last name when creating a user", async () => {
+    const response = await createTestApp().request("/v1/users", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        userName: "admin.two",
+        password: "long-password-123",
+        role: "admin",
+        firstName: "  ",
+      }),
+    });
+
+    expect(response.status).toBe(400);
+    expect(createUserUseCase).not.toHaveBeenCalled();
+  });
+
+  test("returns the user's first and last name", async () => {
+    const response = await createTestApp().request("/v1/users");
+    const body = await response.json();
+
+    expect(body.data[0]).toMatchObject({ firstName: "Ana", lastName: "López García" });
   });
 
   test("permanently deletes a user through the dedicated route", async () => {

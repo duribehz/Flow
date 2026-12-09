@@ -20,6 +20,8 @@ export class UsersRepo {
       .select({
         id: users.id,
         userName: users.userName,
+        firstName: users.firstName,
+        lastName: users.lastName,
         role: users.role,
         branch: { id: branches.id, name: branches.name },
         active: users.active,
@@ -36,6 +38,8 @@ export class UsersRepo {
       .select({
         id: users.id,
         userName: users.userName,
+        firstName: users.firstName,
+        lastName: users.lastName,
         role: users.role,
         branch: { id: branches.id, name: branches.name },
         active: users.active,
@@ -51,6 +55,8 @@ export class UsersRepo {
       .insert(users)
       .values({
         userName: input.userName,
+        firstName: input.firstName,
+        lastName: input.lastName,
         passwordHash,
         role: input.role,
         branchId: input.role === "manager" ? (input.branchId ?? null) : null,
@@ -68,6 +74,8 @@ export class UsersRepo {
     userId: string,
     fields: {
       userName?: string;
+      firstName?: string;
+      lastName?: string;
       passwordHash?: string;
       role?: UserRole;
       branchId?: string | null;

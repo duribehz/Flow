@@ -11,6 +11,10 @@ import type { UserRole } from "./userRole";
 export interface User {
   id: string;
   userName: string;
+  /** @nullable */
+  firstName: string | null;
+  /** @nullable */
+  lastName: string | null;
   role: UserRole;
   /** @nullable */
   branch: UserBranch;

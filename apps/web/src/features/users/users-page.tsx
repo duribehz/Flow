@@ -11,6 +11,7 @@ import {
 import { useGetBranches } from "@/api/generated/branches/branches";
 import { ApiError } from "@/api/http-client";
 import { TableCard } from "@/components/operational/data-table";
+import { displayName, fullName } from "@/lib/user-name";
 import { DeleteIconButton } from "@/components/operational/delete-row-button";
 import { PageFrame, PageHeader } from "@/components/operational/page-header";
 import { Button } from "@/components/ui/button";
@@ -51,8 +52,8 @@ export function UsersPage() {
 
   async function toggleActive(user: User) {
     const message = user.active
-      ? `¿Desactivar a ${user.userName}? Ya no podrá iniciar sesión, pero su historial se conserva.`
-      : `¿Reactivar a ${user.userName}?`;
+      ? `¿Desactivar a ${displayName(user)}? Ya no podrá iniciar sesión, pero su historial se conserva.`
+      : `¿Reactivar a ${displayName(user)}?`;
     if (!window.confirm(message)) return;
     setActionError("");
     setPendingUserId(user.id);
@@ -159,7 +160,10 @@ export function UsersPage() {
               <TableBody>
                 {users.map((user) => (
                   <TableRow key={user.id}>
-                    <TableCell className="font-medium">{user.userName}</TableCell>
+                    <TableCell>
+                      <p className="font-medium">{fullName(user) ?? "Sin nombre"}</p>
+                      <p className="text-xs text-muted-foreground">@{user.userName}</p>
+                    </TableCell>
                     <TableCell>{roleLabel(user.role)}</TableCell>
                     <TableCell className="hidden md:table-cell">
                       {user.branch?.name ?? "Todas las sucursales"}
@@ -278,8 +282,10 @@ function InactiveUsersDialog({
               <div key={user.id} className="rounded-lg border p-3">
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <p className="font-medium">{user.userName}</p>
-                    <p className="text-xs text-muted-foreground">{roleLabel(user.role)}</p>
+                    <p className="font-medium">{displayName(user)}</p>
+                    <p className="text-xs text-muted-foreground">
+                      @{user.userName} · {roleLabel(user.role)}
+                    </p>
                   </div>
                   {!isConfirming && (
                     <div className="flex gap-2">
@@ -302,7 +308,7 @@ function InactiveUsersDialog({
                 {isConfirming && (
                   <div className="mt-3 rounded-md bg-destructive/10 p-3 text-sm">
                     <p className="font-medium text-destructive">
-                      ¿Borrar definitivamente a {user.userName}?
+                      ¿Borrar definitivamente a {displayName(user)}?
                     </p>
                     <p className="mt-1 text-muted-foreground">
                       Se perderán todos los registros asociados a este usuario: días y conteos de
