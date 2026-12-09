@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
-import { Loader2, Save, Settings2 } from "lucide-react";
+import { Loader2, Save, Search, Settings2 } from "lucide-react";
 
 import type {
   BranchSupplySetting,
@@ -56,6 +56,12 @@ export function BranchSupplySettingsPage() {
     settingsQuery.isLoading;
   const error =
     branchesQuery.error ?? suppliesQuery.error ?? purposesQuery.error ?? settingsQuery.error;
+  const [search, setSearch] = useState("");
+  const normalizedSearch = search.trim().toLowerCase();
+  const matchesSearch = (supply: Supply) =>
+    !normalizedSearch ||
+    `${supply.name} ${supply.sku} ${supply.category.name}`.toLowerCase().includes(normalizedSearch);
+  const visibleCount = supplies.filter(matchesSearch).length;
 
   async function refresh() {
     await Promise.all([
@@ -115,8 +121,33 @@ export function BranchSupplySettingsPage() {
       )}
       {!isLoading && !error && supplies.length > 0 && (
         <section className="space-y-4" aria-label="Configuración por artículo">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="relative w-full sm:max-w-sm">
+              <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                type="search"
+                aria-label="Buscar artículo"
+                placeholder="Buscar por nombre, código o categoría"
+                value={search}
+                onChange={(event) => setSearch(event.currentTarget.value)}
+                className="h-10 pl-8"
+              />
+            </div>
+            {normalizedSearch && (
+              <p className="text-sm text-muted-foreground">
+                {visibleCount} de {supplies.length} artículos
+              </p>
+            )}
+          </div>
+          {visibleCount === 0 && (
+            <Card className="p-8 text-center text-sm text-muted-foreground">
+              Ningún artículo coincide con “{search.trim()}”.
+            </Card>
+          )}
           {supplies.map((supply) => (
+            // Hidden rather than unmounted, so unsaved edits survive a search.
             <SupplySettingCard
+              hidden={!matchesSearch(supply)}
               key={supply.id}
               branchId={branchId}
               supply={supply}
@@ -132,12 +163,14 @@ export function BranchSupplySettingsPage() {
 }
 
 function SupplySettingCard({
+  hidden,
   branchId,
   supply,
   setting,
   purposes,
   onSaved,
 }: {
+  hidden: boolean;
   branchId: string;
   supply: Supply;
   setting?: BranchSupplySetting;
@@ -241,99 +274,101 @@ function SupplySettingCard({
     weekdays.some(({ value }) => (targets[value] ?? "").trim() !== (savedTargets[value] ?? ""));
 
   return (
-    <Card className={!active ? "opacity-80" : undefined}>
-      <CardHeader className="flex-row items-center justify-between gap-3">
-        <div className="min-w-0">
-          <CardTitle className="truncate text-base">{supply.name}</CardTitle>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {supply.sku} · {supply.category.name} · {formatMoney(supply.unitCost)} /{" "}
-            {supply.unit.symbol}
-          </p>
-        </div>
-        <span className="shrink-0">
-          <Badge tone={active ? "green" : "gray"}>
-            {active ? "Incluido en existencias" : "Fuera de existencias"}
-          </Badge>
-        </span>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={handleSave} className="space-y-5">
-          <label className="flex items-center gap-3 text-sm font-medium">
-            <input
-              type="checkbox"
-              checked={active}
-              onChange={(event) => setActive(event.target.checked)}
-              className="size-4 accent-foreground"
-            />
-            Incluir artículo en las existencias de esta sucursal
-          </label>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="grid gap-2 text-sm font-medium">
-              Modo de reposición
-              <select
-                value={mode}
-                onChange={(event) =>
-                  setMode(event.target.value as UpsertBranchSupplySetting["mode"])
-                }
-                className="h-10 rounded-lg border border-input bg-background px-3"
-              >
-                <option value="fixed">Fijo · sugerir stock</option>
-                <option value="on_demand">Bajo demanda · editar manualmente</option>
-              </select>
-            </label>
+    <div className={hidden ? "hidden" : undefined}>
+      <Card className={!active ? "opacity-80" : undefined}>
+        <CardHeader className="flex-row items-center justify-between gap-3">
+          <div className="min-w-0">
+            <CardTitle className="truncate text-base">{supply.name}</CardTitle>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {supply.sku} · {supply.category.name} · {formatMoney(supply.unitCost)} /{" "}
+              {supply.unit.symbol}
+            </p>
           </div>
+          <span className="shrink-0">
+            <Badge tone={active ? "green" : "gray"}>
+              {active ? "Incluido en existencias" : "Fuera de existencias"}
+            </Badge>
+          </span>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleSave} className="space-y-5">
+            <label className="flex items-center gap-3 text-sm font-medium">
+              <input
+                type="checkbox"
+                checked={active}
+                onChange={(event) => setActive(event.target.checked)}
+                className="size-4 accent-foreground"
+              />
+              Incluir artículo en las existencias de esta sucursal
+            </label>
 
-          {mode === "fixed" && (
-            <fieldset className="space-y-3">
-              <legend className="text-sm font-semibold">Stock objetivo por día</legend>
-              <p className="text-xs text-muted-foreground">
-                Stock que debe tener la sucursal cada día. Déjalo vacío si no aplica.
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="grid gap-2 text-sm font-medium">
+                Modo de reposición
+                <select
+                  value={mode}
+                  onChange={(event) =>
+                    setMode(event.target.value as UpsertBranchSupplySetting["mode"])
+                  }
+                  className="h-10 rounded-lg border border-input bg-background px-3"
+                >
+                  <option value="fixed">Fijo · sugerir stock</option>
+                  <option value="on_demand">Bajo demanda · editar manualmente</option>
+                </select>
+              </label>
+            </div>
+
+            {mode === "fixed" && (
+              <fieldset className="space-y-3">
+                <legend className="text-sm font-semibold">Stock objetivo por día</legend>
+                <p className="text-xs text-muted-foreground">
+                  Stock que debe tener la sucursal cada día. Déjalo vacío si no aplica.
+                </p>
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  {weekdays.map(({ value, label }) => (
+                    <label key={value} className="grid gap-1.5 text-xs font-medium">
+                      {label} ({supply.unit.symbol})
+                      <Input
+                        inputMode="decimal"
+                        placeholder="Sin stock objetivo"
+                        value={targets[value] ?? ""}
+                        onChange={(event) =>
+                          setTargets((current) => ({ ...current, [value]: event.target.value }))
+                        }
+                      />
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            )}
+
+            {error && (
+              <p role="alert" className="text-sm text-destructive">
+                {error}
               </p>
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                {weekdays.map(({ value, label }) => (
-                  <label key={value} className="grid gap-1.5 text-xs font-medium">
-                    {label} ({supply.unit.symbol})
-                    <Input
-                      inputMode="decimal"
-                      placeholder="Sin stock objetivo"
-                      value={targets[value] ?? ""}
-                      onChange={(event) =>
-                        setTargets((current) => ({ ...current, [value]: event.target.value }))
-                      }
-                    />
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-          )}
-
-          {error && (
-            <p role="alert" className="text-sm text-destructive">
-              {error}
-            </p>
-          )}
-          {saved && (
-            <p role="status" className="text-sm font-medium text-emerald-700">
-              Configuración guardada.
-            </p>
-          )}
-          {!supply.active && (
-            <p className="text-xs text-amber-800">
-              Este artículo está inactivo en el catálogo y no se incluirá en existencias aunque la
-              configuración esté activa.
-            </p>
-          )}
-          <Button
-            type="submit"
-            variant="default"
-            disabled={!isDirty || mutation.isMutating || purposes.length === 0}
-          >
-            {mutation.isMutating ? <Loader2 className="animate-spin" /> : <Save />}
-            Guardar configuración
-          </Button>
-        </form>
-      </CardContent>
-    </Card>
+            )}
+            {saved && (
+              <p role="status" className="text-sm font-medium text-emerald-700">
+                Configuración guardada.
+              </p>
+            )}
+            {!supply.active && (
+              <p className="text-xs text-amber-800">
+                Este artículo está inactivo en el catálogo y no se incluirá en existencias aunque la
+                configuración esté activa.
+              </p>
+            )}
+            <Button
+              type="submit"
+              variant="default"
+              disabled={!isDirty || mutation.isMutating || purposes.length === 0}
+            >
+              {mutation.isMutating ? <Loader2 className="animate-spin" /> : <Save />}
+              Guardar configuración
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+    </div>
   );
 }
