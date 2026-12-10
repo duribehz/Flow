@@ -1,6 +1,17 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate, useParams } from "@tanstack/react-router";
-import { ClipboardList, Loader2, Plus, RefreshCw, Save, Search, Send, X } from "lucide-react";
+import {
+  Check,
+  ClipboardList,
+  Loader2,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Save,
+  Search,
+  Send,
+  X,
+} from "lucide-react";
 
 import { useGetBranchSupplySettings } from "@/api/generated/branch-supply-settings/branch-supply-settings";
 import { useGetInventoryLastReports } from "@/api/generated/inventory/inventory";
@@ -16,6 +27,7 @@ import {
   useGetReplenishmentsReplenishmentId,
   usePatchReplenishmentsReplenishmentId,
   usePatchReplenishmentsReplenishmentIdItemsItemId,
+  usePatchReplenishmentsReplenishmentIdItemsItemIdLineTotal,
   usePostReplenishmentsReplenishmentIdItems,
   usePostReplenishmentsReplenishmentIdSubmit,
 } from "@/api/generated/replenishments/replenishments";
@@ -43,6 +55,7 @@ import {
   formatDateTime,
   formatMoney,
   formatStoredQuantity,
+  parseMoneyToCents,
   parseStoredQuantity,
   todayIsoDate,
 } from "@/lib/operational-format";
@@ -346,6 +359,7 @@ export function OrderDetailPage() {
                   existingItems={order.items}
                   purposes={purposes}
                   editable={isDraft}
+                  canAdjustTotal={order.status === "submitted" || order.status === "fulfilled"}
                   hasInvalidQuantity={item.requestedQuantity <= 0}
                   onChanged={async () => {
                     await detailQuery.mutate();
@@ -460,6 +474,7 @@ function AddLineForm({
     usagePurposeId: string;
     requestedQuantity: number;
     unitId: string | null;
+    supplierId?: string;
   }) => Promise<boolean>;
 }) {
   const [search, setSearch] = useState("");
@@ -468,6 +483,8 @@ function AddLineForm({
   const [quantity, setQuantity] = useState("");
   // Unit the quantity is typed in; "" means the article's base unit.
   const [unitId, setUnitId] = useState("");
+  // Supplier to order from; defaults to the article's first one (they come sorted by name).
+  const [supplierId, setSupplierId] = useState("");
   const [error, setError] = useState("");
   const filters = useSupplyFilters();
   const cardRef = useRef<HTMLDivElement>(null);
@@ -506,6 +523,7 @@ function AddLineForm({
 
   useEffect(() => {
     setUnitId("");
+    setSupplierId(supplies.find((supply) => supply.id === supplyId)?.suppliers[0]?.id ?? "");
   }, [supplyId]);
 
   async function handleSubmit(event: FormEvent) {
@@ -529,6 +547,7 @@ function AddLineForm({
       usagePurposeId: purposeId,
       requestedQuantity: storedQuantity,
       unitId: selectedUnit && !selectedUnit.isBase ? selectedUnit.id : null,
+      supplierId: supplierId || undefined,
     });
     if (wasAdded) {
       setQuantity("");
@@ -621,22 +640,48 @@ function AddLineForm({
               </button>
             )}
           </FormField>
-          <FormField label="Propósito" htmlFor="new-purpose">
-            <select
-              id="new-purpose"
-              value={purposeId}
-              onChange={(e) => setPurposeId(e.currentTarget.value)}
-              disabled={isLoading}
-              className={selectClass}
-            >
-              <option value="">Seleccionar propósito</option>
-              {purposes.map((purpose) => (
-                <option key={purpose.id} value={purpose.id}>
-                  {purpose.name}
-                </option>
-              ))}
-            </select>
-          </FormField>
+          <div className="grid gap-3">
+            <FormField label="Propósito" htmlFor="new-purpose">
+              <select
+                id="new-purpose"
+                value={purposeId}
+                onChange={(e) => setPurposeId(e.currentTarget.value)}
+                disabled={isLoading}
+                className={selectClass}
+              >
+                <option value="">Seleccionar propósito</option>
+                {purposes.map((purpose) => (
+                  <option key={purpose.id} value={purpose.id}>
+                    {purpose.name}
+                  </option>
+                ))}
+              </select>
+            </FormField>
+            {selectedSupply && selectedSupply.suppliers.length > 1 && (
+              <FormField label="Proveedor" htmlFor="new-supplier">
+                <select
+                  id="new-supplier"
+                  value={supplierId}
+                  onChange={(e) => setSupplierId(e.currentTarget.value)}
+                  className={selectClass}
+                >
+                  {selectedSupply.suppliers.map((supplier) => (
+                    <option key={supplier.id} value={supplier.id}>
+                      {supplier.name}
+                    </option>
+                  ))}
+                </select>
+              </FormField>
+            )}
+            {selectedSupply?.suppliers.length === 1 && (
+              <p className="text-xs text-muted-foreground">
+                Proveedor:{" "}
+                <span className="font-medium text-foreground">
+                  {selectedSupply.suppliers[0]!.name}
+                </span>
+              </p>
+            )}
+          </div>
           <FormField label="Cantidad" htmlFor="new-quantity">
             <div className="flex items-center gap-2">
               <Input
@@ -781,6 +826,7 @@ function OrderLine({
   existingItems,
   purposes,
   editable,
+  canAdjustTotal,
   hasInvalidQuantity,
   onChanged,
   onError,
@@ -793,6 +839,8 @@ function OrderLine({
   existingItems: ReplenishmentItem[];
   purposes: UsagePurpose[];
   editable: boolean;
+  /** The order was sent or received: its subtotals can be corrected by hand. */
+  canAdjustTotal: boolean;
   hasInvalidQuantity: boolean;
   onChanged: () => Promise<void>;
   onError: (message: string) => void;
@@ -804,8 +852,11 @@ function OrderLine({
   const [quantity, setQuantity] = useState(savedQuantity);
   // Unit the quantity is typed in; "" means the article's base unit.
   const [unitId, setUnitId] = useState(savedUnitId);
+  const savedSupplierId = item.supplier?.id ?? "";
+  const [supplierId, setSupplierId] = useState(savedSupplierId);
   const [validationError, setValidationError] = useState("");
   const unitOptions = supplyUnitOptions(supply ?? { unit: item.unit, extraUnits: [] });
+  const supplierOptions = withCurrentSupplier(supply?.suppliers ?? [], item.supplier);
   const updateMutation = usePatchReplenishmentsReplenishmentIdItemsItemId(orderId, item.id);
   const deleteMutation = useDeleteReplenishmentsReplenishmentIdItemsItemId(orderId, item.id);
 
@@ -813,13 +864,20 @@ function OrderLine({
     setPurposeId(item.usagePurposeId);
     setQuantity(savedQuantity);
     setUnitId(savedUnitId);
-  }, [item.usagePurposeId, savedQuantity, savedUnitId]);
+    setSupplierId(savedSupplierId);
+  }, [item.usagePurposeId, savedQuantity, savedUnitId, savedSupplierId]);
 
-  function dirtyWith(next: { purposeId?: string; quantity?: string; unitId?: string }) {
+  function dirtyWith(next: {
+    purposeId?: string;
+    quantity?: string;
+    unitId?: string;
+    supplierId?: string;
+  }) {
     return (
       (next.purposeId ?? purposeId) !== item.usagePurposeId ||
       (next.quantity ?? quantity) !== savedQuantity ||
-      (next.unitId ?? unitId) !== savedUnitId
+      (next.unitId ?? unitId) !== savedUnitId ||
+      (next.supplierId ?? supplierId) !== savedSupplierId
     );
   }
 
@@ -849,6 +907,8 @@ function OrderLine({
         usagePurposeId: purposeId,
         requestedQuantity: storedQuantity,
         unitId: unitId || null,
+        // Only sent when changed, so a supplier later removed from the article stays valid.
+        supplierId: supplierId && supplierId !== savedSupplierId ? supplierId : undefined,
       });
       onDirtyChange(item.id, false);
       await onChanged();
@@ -877,29 +937,57 @@ function OrderLine({
             {item.supply.sku} · {item.category.name} · {formatMoney(item.unitCost)} /{" "}
             {item.unit.symbol}
           </p>
+          {item.supplier && (!editable || supplierOptions.length <= 1) && (
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Proveedor: <span className="font-medium text-foreground">{item.supplier.name}</span>
+            </p>
+          )}
         </div>
         {editable ? (
-          <FormField label="Propósito" htmlFor={`purpose-${item.id}`}>
-            <select
-              id={`purpose-${item.id}`}
-              value={purposeId}
-              onChange={(e) => {
-                const nextPurposeId = e.currentTarget.value;
-                setPurposeId(nextPurposeId);
-                onDirtyChange(item.id, dirtyWith({ purposeId: nextPurposeId }));
-              }}
-              className={selectClass}
-            >
-              {!purposes.some((purpose) => purpose.id === item.usagePurposeId) && (
-                <option value={item.usagePurposeId}>{item.usagePurposeName}</option>
-              )}
-              {purposes.map((purpose) => (
-                <option key={purpose.id} value={purpose.id}>
-                  {purpose.name}
-                </option>
-              ))}
-            </select>
-          </FormField>
+          <div className="grid gap-3">
+            <FormField label="Propósito" htmlFor={`purpose-${item.id}`}>
+              <select
+                id={`purpose-${item.id}`}
+                value={purposeId}
+                onChange={(e) => {
+                  const nextPurposeId = e.currentTarget.value;
+                  setPurposeId(nextPurposeId);
+                  onDirtyChange(item.id, dirtyWith({ purposeId: nextPurposeId }));
+                }}
+                className={selectClass}
+              >
+                {!purposes.some((purpose) => purpose.id === item.usagePurposeId) && (
+                  <option value={item.usagePurposeId}>{item.usagePurposeName}</option>
+                )}
+                {purposes.map((purpose) => (
+                  <option key={purpose.id} value={purpose.id}>
+                    {purpose.name}
+                  </option>
+                ))}
+              </select>
+            </FormField>
+            {supplierOptions.length > 1 && (
+              <FormField label="Proveedor" htmlFor={`supplier-${item.id}`}>
+                <select
+                  id={`supplier-${item.id}`}
+                  value={supplierId}
+                  onChange={(e) => {
+                    const nextSupplierId = e.currentTarget.value;
+                    setSupplierId(nextSupplierId);
+                    onDirtyChange(item.id, dirtyWith({ supplierId: nextSupplierId }));
+                  }}
+                  className={selectClass}
+                >
+                  {!supplierId && <option value="">Sin proveedor</option>}
+                  {supplierOptions.map((supplier) => (
+                    <option key={supplier.id} value={supplier.id}>
+                      {supplier.name}
+                    </option>
+                  ))}
+                </select>
+              </FormField>
+            )}
+          </div>
         ) : (
           <Detail label="Propósito" value={item.usagePurposeName} />
         )}
@@ -939,7 +1027,13 @@ function OrderLine({
             value={formatEntryQuantity(item.requestedQuantity, item, unitOptions)}
           />
         )}
-        <Detail label="Subtotal" value={formatMoney(item.lineTotal)} />
+        <LineTotal
+          orderId={orderId}
+          item={item}
+          canAdjust={canAdjustTotal}
+          onChanged={onChanged}
+          onError={onError}
+        />
         {editable && (
           <div className="flex gap-2 md:justify-end">
             <Button
@@ -1054,3 +1148,144 @@ function mutationErrorMessage(error: unknown) {
 
 const selectClass =
   "h-8 w-full rounded-lg border border-input bg-background px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50";
+
+/** The article's suppliers, plus the line's current one if it was since removed from it. */
+function withCurrentSupplier(
+  suppliers: { id: string; name: string }[],
+  current: { id: string; name: string } | null,
+) {
+  if (!current || suppliers.some((supplier) => supplier.id === current.id)) return suppliers;
+  return [...suppliers, current];
+}
+
+/**
+ * A line's subtotal. Once the order was sent or received it can be corrected by hand (e.g. to
+ * the real invoiced amount); corrected subtotals are marked and keep the calculated one visible.
+ */
+function LineTotal({
+  orderId,
+  item,
+  canAdjust,
+  onChanged,
+  onError,
+}: {
+  orderId: string;
+  item: ReplenishmentItem;
+  canAdjust: boolean;
+  onChanged: () => Promise<void>;
+  onError: (message: string) => void;
+}) {
+  const adjust = usePatchReplenishmentsReplenishmentIdItemsItemIdLineTotal(orderId, item.id);
+  const [isEditing, setIsEditing] = useState(false);
+  const [value, setValue] = useState("");
+  const [validationError, setValidationError] = useState("");
+  const calculated = Number(
+    (BigInt(item.requestedQuantity) * BigInt(item.unitCost) + 500n) / 1000n,
+  );
+  const inputId = `line-total-${item.id}`;
+  const parsed = parseMoneyToCents(value);
+  const changed = parsed !== null && parsed !== item.lineTotal;
+
+  function startEditing() {
+    setValue((item.lineTotal / 100).toFixed(2));
+    setValidationError("");
+    setIsEditing(true);
+  }
+
+  async function save() {
+    if (parsed === null) {
+      setValidationError("Usa un importe válido con máximo dos decimales.");
+      return;
+    }
+    onError("");
+    try {
+      await adjust.trigger({ lineTotal: parsed });
+      await onChanged();
+      setIsEditing(false);
+    } catch (error) {
+      onError(mutationErrorMessage(error));
+    }
+  }
+
+  if (isEditing) {
+    return (
+      <div>
+        <label
+          htmlFor={inputId}
+          className="text-xs font-semibold tracking-wide text-muted-foreground uppercase"
+        >
+          Subtotal (MXN)
+        </label>
+        <div className="mt-1 flex items-center gap-1">
+          <Input
+            id={inputId}
+            inputMode="decimal"
+            autoFocus
+            value={value}
+            aria-invalid={Boolean(validationError)}
+            onChange={(e) => {
+              setValue(e.currentTarget.value);
+              setValidationError("");
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") void save();
+              if (e.key === "Escape") setIsEditing(false);
+            }}
+            className="h-9 w-28"
+          />
+          <Button
+            size="icon-sm"
+            aria-label="Guardar subtotal"
+            title={changed ? "Guardar subtotal" : "Sin cambios por guardar"}
+            disabled={!changed || adjust.isMutating}
+            onClick={() => void save()}
+          >
+            {adjust.isMutating ? <Loader2 className="animate-spin" /> : <Check />}
+          </Button>
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            aria-label="Cancelar"
+            disabled={adjust.isMutating}
+            onClick={() => setIsEditing(false)}
+          >
+            <X />
+          </Button>
+        </div>
+        {validationError && (
+          <p role="alert" className="mt-1 text-xs text-destructive">
+            {validationError}
+          </p>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+        Subtotal
+      </p>
+      <div className="mt-1 flex items-center gap-1">
+        <p className="text-sm tabular-nums">{formatMoney(item.lineTotal)}</p>
+        {canAdjust && (
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            data-export-ignore
+            aria-label={`Editar subtotal de ${item.supply.name}`}
+            title="Editar subtotal"
+            onClick={startEditing}
+          >
+            <Pencil />
+          </Button>
+        )}
+      </div>
+      {item.lineTotalAdjustedAt && (
+        <p className="mt-0.5 text-xs text-amber-700">
+          Ajustado · calculado {formatMoney(calculated)}
+        </p>
+      )}
+    </div>
+  );
+}

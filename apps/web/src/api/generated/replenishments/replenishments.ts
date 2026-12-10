@@ -13,6 +13,7 @@ import type { SWRMutationConfiguration } from "swr/mutation";
 
 import type {
   AddReplenishmentItem,
+  AdjustReplenishmentItemTotal,
   ApiError,
   DeleteReplenishmentsReplenishmentId200,
   DeleteReplenishmentsReplenishmentIdItemsItemId200,
@@ -21,6 +22,7 @@ import type {
   GetReplenishmentsReplenishmentId200,
   PatchReplenishmentsReplenishmentId200,
   PatchReplenishmentsReplenishmentIdItemsItemId200,
+  PatchReplenishmentsReplenishmentIdItemsItemIdLineTotal200,
   PostReplenishmentsReplenishmentIdItems200,
   PostReplenishmentsReplenishmentIdSubmit200,
   SubmitReplenishment,
@@ -819,6 +821,146 @@ export const useDeleteReplenishmentsReplenishmentIdItemsItemId = <TError = ApiEr
     swrOptions?.swrKey ??
     getDeleteReplenishmentsReplenishmentIdItemsItemIdMutationKey(replenishmentId, itemId);
   const swrFn = getDeleteReplenishmentsReplenishmentIdItemsItemIdMutationFetcher(
+    replenishmentId,
+    itemId,
+    requestOptions,
+  );
+
+  const query = useSWRMutation(swrKey, swrFn, swrOptions);
+
+  return {
+    swrKey,
+    ...query,
+  };
+};
+export type patchReplenishmentsReplenishmentIdItemsItemIdLineTotalResponse200 = {
+  data: PatchReplenishmentsReplenishmentIdItemsItemIdLineTotal200;
+  status: 200;
+};
+
+export type patchReplenishmentsReplenishmentIdItemsItemIdLineTotalResponse400 = {
+  data: ApiError;
+  status: 400;
+};
+
+export type patchReplenishmentsReplenishmentIdItemsItemIdLineTotalResponse404 = {
+  data: ApiError;
+  status: 404;
+};
+
+export type patchReplenishmentsReplenishmentIdItemsItemIdLineTotalResponse409 = {
+  data: ApiError;
+  status: 409;
+};
+
+export type patchReplenishmentsReplenishmentIdItemsItemIdLineTotalResponseSuccess =
+  patchReplenishmentsReplenishmentIdItemsItemIdLineTotalResponse200 & {
+    headers: Headers;
+  };
+export type patchReplenishmentsReplenishmentIdItemsItemIdLineTotalResponseError = (
+  | patchReplenishmentsReplenishmentIdItemsItemIdLineTotalResponse400
+  | patchReplenishmentsReplenishmentIdItemsItemIdLineTotalResponse404
+  | patchReplenishmentsReplenishmentIdItemsItemIdLineTotalResponse409
+) & {
+  headers: Headers;
+};
+
+export type patchReplenishmentsReplenishmentIdItemsItemIdLineTotalResponse =
+  | patchReplenishmentsReplenishmentIdItemsItemIdLineTotalResponseSuccess
+  | patchReplenishmentsReplenishmentIdItemsItemIdLineTotalResponseError;
+
+export const getPatchReplenishmentsReplenishmentIdItemsItemIdLineTotalUrl = (
+  replenishmentId: string,
+  itemId: string,
+) => {
+  return `/v1/replenishments/${replenishmentId}/items/${itemId}/line-total`;
+};
+
+/**
+ * @summary Correct a line subtotal of a sent or received replenishment
+ */
+export const patchReplenishmentsReplenishmentIdItemsItemIdLineTotal = async (
+  replenishmentId: string,
+  itemId: string,
+  adjustReplenishmentItemTotal: AdjustReplenishmentItemTotal,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<patchReplenishmentsReplenishmentIdItemsItemIdLineTotalResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return apiClient<patchReplenishmentsReplenishmentIdItemsItemIdLineTotalResponse>(
+    getPatchReplenishmentsReplenishmentIdItemsItemIdLineTotalUrl(replenishmentId, itemId),
+    {
+      ...options,
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+      body: JSON.stringify(adjustReplenishmentItemTotal),
+    },
+  );
+};
+
+export const getPatchReplenishmentsReplenishmentIdItemsItemIdLineTotalMutationFetcher = (
+  replenishmentId: string,
+  itemId: string,
+  options?: SecondParameter<typeof apiClient>,
+) => {
+  return (_: Key, { arg }: { arg: AdjustReplenishmentItemTotal }) => {
+    return patchReplenishmentsReplenishmentIdItemsItemIdLineTotal(
+      replenishmentId,
+      itemId,
+      arg,
+      options,
+    );
+  };
+};
+export const getPatchReplenishmentsReplenishmentIdItemsItemIdLineTotalMutationKey = (
+  replenishmentId: string,
+  itemId: string,
+) => [`/v1/replenishments/${replenishmentId}/items/${itemId}/line-total`] as const;
+
+export type PatchReplenishmentsReplenishmentIdItemsItemIdLineTotalMutationResult = NonNullable<
+  Awaited<ReturnType<typeof patchReplenishmentsReplenishmentIdItemsItemIdLineTotal>>
+>;
+
+/**
+ * @summary Correct a line subtotal of a sent or received replenishment
+ */
+export const usePatchReplenishmentsReplenishmentIdItemsItemIdLineTotal = <TError = ApiError>(
+  replenishmentId: string,
+  itemId: string,
+  options?: {
+    swr?: SWRMutationConfiguration<
+      Awaited<ReturnType<typeof patchReplenishmentsReplenishmentIdItemsItemIdLineTotal>>,
+      TError,
+      Key,
+      AdjustReplenishmentItemTotal,
+      Awaited<ReturnType<typeof patchReplenishmentsReplenishmentIdItemsItemIdLineTotal>>
+    > & { swrKey?: string };
+    request?: SecondParameter<typeof apiClient>;
+  },
+) => {
+  const { swr: swrOptions, request: requestOptions } = options ?? {};
+
+  const swrKey =
+    swrOptions?.swrKey ??
+    getPatchReplenishmentsReplenishmentIdItemsItemIdLineTotalMutationKey(replenishmentId, itemId);
+  const swrFn = getPatchReplenishmentsReplenishmentIdItemsItemIdLineTotalMutationFetcher(
     replenishmentId,
     itemId,
     requestOptions,

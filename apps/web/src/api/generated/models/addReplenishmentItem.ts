@@ -9,6 +9,8 @@
 export interface AddReplenishmentItem {
   supplyId: string;
   usagePurposeId: string;
+  /** Supplier to order from; must be one of the article's suppliers. */
+  supplierId?: string;
   /**
    * Stored quantity as a nonnegative integer in thousandths of the base unit (1000 = 1 unit).
    * @minimum 0

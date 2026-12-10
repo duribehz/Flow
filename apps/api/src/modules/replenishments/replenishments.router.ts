@@ -4,6 +4,7 @@ import { errorSchema } from "@/shared/infrastructure/http/contracts.js";
 import type { State } from "@/shared/infrastructure/http/state.js";
 import {
   addReplenishmentItemDto,
+  adjustReplenishmentItemTotalDto,
   draftReplenishmentDto,
   replenishmentDto,
   replenishmentIdParamsDto,
@@ -19,6 +20,7 @@ import { getReplenishmentUseCase } from "./use-cases/get-replenishment.usecase.j
 import { getDraftReplenishmentsUseCase } from "./use-cases/get-draft-replenishments.usecase.js";
 import { getSubmittedReplenishmentsUseCase } from "./use-cases/get-submitted-replenishments.usecase.js";
 import { submitReplenishmentUseCase } from "./use-cases/submit-replenishment.usecase.js";
+import { adjustReplenishmentItemTotalUseCase } from "./use-cases/adjust-replenishment-item-total.usecase.js";
 import { updateReplenishmentItemUseCase } from "./use-cases/update-replenishment-item.usecase.js";
 import { updateReplenishmentNotesUseCase } from "./use-cases/update-replenishment-notes.usecase.js";
 
@@ -242,6 +244,40 @@ replenishmentsRouter.openapi(
 
 replenishmentsRouter.openapi(
   createRoute({
+    method: "patch",
+    path: "/{replenishmentId}/items/{itemId}/line-total",
+    operationId: "patchReplenishmentsReplenishmentIdItemsItemIdLineTotal",
+    tags: ["Replenishments"],
+    summary: "Correct a line subtotal of a sent or received replenishment",
+    request: {
+      params: replenishmentItemParamsDto,
+      body: {
+        required: true,
+        content: { "application/json": { schema: adjustReplenishmentItemTotalDto } },
+      },
+    },
+    responses: {
+      200: {
+        description: "Line subtotal corrected",
+        content: { "application/json": { schema: z.object({ data: replenishmentDto }) } },
+      },
+      ...mutationResponses,
+    },
+  }),
+  async (context) => {
+    const { replenishmentId, itemId } = context.req.valid("param");
+    const detail = await adjustReplenishmentItemTotalUseCase(
+      replenishmentId,
+      itemId,
+      context.req.valid("json").lineTotal,
+      context.get("db"),
+    );
+    return context.json({ data: serializeDetail(detail) }, 200);
+  },
+);
+
+replenishmentsRouter.openapi(
+  createRoute({
     method: "delete",
     path: "/{replenishmentId}/items/{itemId}",
     operationId: "deleteReplenishmentsReplenishmentIdItemsItemId",
@@ -304,6 +340,7 @@ function serializeDetail(replenishment: Awaited<ReturnType<typeof getReplenishme
     updatedAt: replenishment.updatedAt.toISOString(),
     items: replenishment.items.map((item) => ({
       ...item,
+      lineTotalAdjustedAt: item.lineTotalAdjustedAt?.toISOString() ?? null,
       createdAt: item.createdAt.toISOString(),
     })),
   };

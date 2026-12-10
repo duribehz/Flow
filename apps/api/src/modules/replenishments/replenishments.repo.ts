@@ -11,7 +11,8 @@ import {
   inventoryCounts,
   inventoryDays,
 } from "../inventory/inventory.schema.js";
-import { categories, supplies, units } from "../supplies/supplies.schema.js";
+import { suppliers } from "../suppliers/suppliers.schema.js";
+import { categories, supplies, supplySuppliers, units } from "../supplies/supplies.schema.js";
 import { usagePurposes } from "../usage-purposes/usage-purposes.schema.js";
 import { users } from "../users/users.schema.js";
 import { replenishmentRequestItems, replenishmentRequests } from "./replenishments.schema.js";
@@ -21,6 +22,7 @@ export type AddReplenishmentRequestItemInput = {
   usagePurposeId: string;
   requestedQuantity: number;
   unitId?: string | null;
+  supplierId?: string;
 };
 
 export class ReplenishmentsRepo {
@@ -168,6 +170,8 @@ export class ReplenishmentsRepo {
         },
         usagePurposeId: replenishmentRequestItems.usagePurposeId,
         usagePurposeName: usagePurposes.name,
+        supplierId: suppliers.id,
+        supplierName: suppliers.name,
         existenceQuantity: inventoryCountItems.closingQuantity,
         suggestedQuantity: replenishmentRequestItems.suggestedQuantity,
         requestedQuantity: replenishmentRequestItems.requestedQuantity,
@@ -176,6 +180,7 @@ export class ReplenishmentsRepo {
         entryUnitBaseQuantity: replenishmentRequestItems.entryUnitBaseQuantity,
         unitCost: replenishmentRequestItems.unitCost,
         lineTotal: replenishmentRequestItems.lineTotal,
+        lineTotalAdjustedAt: replenishmentRequestItems.lineTotalAdjustedAt,
         createdAt: replenishmentRequestItems.createdAt,
       })
       .from(replenishmentRequestItems)
@@ -183,6 +188,7 @@ export class ReplenishmentsRepo {
       .innerJoin(categories, eq(supplies.categoryId, categories.id))
       .innerJoin(units, eq(supplies.unitId, units.id))
       .innerJoin(usagePurposes, eq(replenishmentRequestItems.usagePurposeId, usagePurposes.id))
+      .leftJoin(suppliers, eq(replenishmentRequestItems.supplierId, suppliers.id))
       .leftJoin(
         inventoryCountItems,
         and(
@@ -193,7 +199,13 @@ export class ReplenishmentsRepo {
       .where(eq(replenishmentRequestItems.replenishmentRequestId, replenishmentId))
       .orderBy(asc(supplies.name), asc(replenishmentRequestItems.createdAt));
 
-    return { ...replenishment, items };
+    return {
+      ...replenishment,
+      items: items.map(({ supplierId, supplierName, ...item }) => ({
+        ...item,
+        supplier: supplierId && supplierName ? { id: supplierId, name: supplierName } : null,
+      })),
+    };
   }
 
   async updateNotes(replenishmentId: string, notes: string | null) {
@@ -226,12 +238,14 @@ export class ReplenishmentsRepo {
         throw new AppError(404, "USAGE_PURPOSE_NOT_FOUND", "Active usage purpose not found");
       }
 
+      const supplierId = await resolveSupplier(conn, supply.id, input.supplierId);
       const entry = await resolveEntryUnit(conn, supply.id, input.unitId);
       const requestedQuantity = quantityInBase(input.requestedQuantity, entry);
       await conn.insert(replenishmentRequestItems).values({
         replenishmentRequestId: replenishmentId,
         supplyId: supply.id,
         usagePurposeId: purpose.id,
+        supplierId,
         suggestedQuantity: null,
         requestedQuantity,
         ...entry,
@@ -250,6 +264,7 @@ export class ReplenishmentsRepo {
     enteredQuantity: number | undefined,
     usagePurposeId?: string,
     unitId?: string | null,
+    supplierId?: string,
   ) {
     return this.runInTransaction(async (conn) => {
       await this.assertDraft(replenishmentId, conn);
@@ -290,6 +305,10 @@ export class ReplenishmentsRepo {
           requestedQuantity,
           ...entry,
           usagePurposeId: usagePurposeId ?? item.usagePurposeId,
+          supplierId:
+            supplierId === undefined
+              ? item.supplierId
+              : await resolveSupplier(conn, item.supplyId, supplierId),
           lineTotal: calculateLineTotalOrAppError(requestedQuantity, item.unitCost),
         })
         .where(eq(replenishmentRequestItems.id, itemId));
@@ -360,6 +379,41 @@ export class ReplenishmentsRepo {
     return row;
   }
 
+  /** Corrects a line's subtotal once the order was sent or received. */
+  async adjustItemTotal(replenishmentId: string, itemId: string, lineTotal: number) {
+    return this.runInTransaction(async (conn) => {
+      const [request] = await conn
+        .select({ status: replenishmentRequests.status })
+        .from(replenishmentRequests)
+        .where(eq(replenishmentRequests.id, replenishmentId))
+        .for("update");
+      if (!request) throw new AppError(404, "REPLENISHMENT_NOT_FOUND", "Replenishment not found");
+      if (request.status !== "submitted" && request.status !== "fulfilled") {
+        throw new AppError(
+          409,
+          "REPLENISHMENT_NOT_CLOSED",
+          "Subtotals can only be adjusted once the order was sent or received",
+        );
+      }
+
+      const [updated] = await conn
+        .update(replenishmentRequestItems)
+        .set({ lineTotal, lineTotalAdjustedAt: new Date() })
+        .where(
+          and(
+            eq(replenishmentRequestItems.id, itemId),
+            eq(replenishmentRequestItems.replenishmentRequestId, replenishmentId),
+          ),
+        )
+        .returning({ id: replenishmentRequestItems.id });
+      if (!updated) {
+        throw new AppError(404, "REPLENISHMENT_ITEM_NOT_FOUND", "Request item not found");
+      }
+      await this.touchRequest(replenishmentId, conn);
+      return (await this.getReplenishmentById(replenishmentId, conn))!;
+    });
+  }
+
   private async assertDraft(replenishmentId: string, conn: Executor) {
     const [request] = await conn
       .select({ status: replenishmentRequests.status })
@@ -404,3 +458,31 @@ export type SubmittedReplenishment = Awaited<
 export type ReplenishmentDetail = NonNullable<
   Awaited<ReturnType<ReplenishmentsRepo["getReplenishmentById"]>>
 >;
+
+/**
+ * The supplier a line is ordered from. A given supplier must be one of the article's; without
+ * one, the article's first supplier by name is used (null if it has none).
+ */
+async function resolveSupplier(conn: Executor, supplyId: string, supplierId: string | undefined) {
+  if (supplierId) {
+    const [link] = await conn
+      .select({ id: supplySuppliers.supplierId })
+      .from(supplySuppliers)
+      .where(
+        and(eq(supplySuppliers.supplyId, supplyId), eq(supplySuppliers.supplierId, supplierId)),
+      );
+    if (!link) {
+      throw new AppError(400, "SUPPLIER_NOT_AVAILABLE", "The article is not sold by that supplier");
+    }
+    return supplierId;
+  }
+
+  const [first] = await conn
+    .select({ id: suppliers.id })
+    .from(supplySuppliers)
+    .innerJoin(suppliers, eq(supplySuppliers.supplierId, suppliers.id))
+    .where(eq(supplySuppliers.supplyId, supplyId))
+    .orderBy(asc(suppliers.name))
+    .limit(1);
+  return first?.id ?? null;
+}

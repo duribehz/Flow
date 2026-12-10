@@ -13,6 +13,7 @@ import {
 
 import { branches } from "../branches/branches.schema.js";
 import { inventoryCounts } from "../inventory/inventory.schema.js";
+import { suppliers } from "../suppliers/suppliers.schema.js";
 import { supplies, units } from "../supplies/supplies.schema.js";
 import { usagePurposes } from "../usage-purposes/usage-purposes.schema.js";
 import { users } from "../users/users.schema.js";
@@ -70,6 +71,8 @@ export const replenishmentRequestItems = pgTable(
     usagePurposeId: uuid("usage_purpose_id")
       .notNull()
       .references(() => usagePurposes.id),
+    // Supplier the line is ordered from; one of the article's suppliers when it was chosen.
+    supplierId: uuid("supplier_id").references(() => suppliers.id),
     suggestedQuantity: bigint("suggested_quantity", { mode: "number" }),
     requestedQuantity: bigint("requested_quantity", { mode: "number" }).notNull(),
     fulfilledQuantity: bigint("fulfilled_quantity", { mode: "number" }).notNull().default(0),
@@ -79,6 +82,8 @@ export const replenishmentRequestItems = pgTable(
     entryUnitBaseQuantity: bigint("entry_unit_base_quantity", { mode: "number" }),
     unitCost: bigint("unit_cost", { mode: "number" }).notNull(),
     lineTotal: bigint("line_total", { mode: "number" }).notNull(),
+    // Set when an admin corrected the subtotal by hand after the order was sent.
+    lineTotalAdjustedAt: timestamp("line_total_adjusted_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [

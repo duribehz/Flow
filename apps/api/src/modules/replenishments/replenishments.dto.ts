@@ -16,6 +16,10 @@ const replenishmentItemDto = z
     }),
     usagePurposeId: z.uuid(),
     usagePurposeName: z.string(),
+    supplier: z
+      .object({ id: z.uuid(), name: z.string() })
+      .nullable()
+      .describe("Supplier the line is ordered from."),
     category: z.object({
       id: z.uuid(),
       name: z.string(),
@@ -38,6 +42,10 @@ const replenishmentItemDto = z
       .describe("What one entry unit equalled in the base unit when captured, in thousandths."),
     unitCost: moneyCentsSchema,
     lineTotal: moneyCentsSchema,
+    lineTotalAdjustedAt: z.iso
+      .datetime()
+      .nullable()
+      .describe("When the subtotal was corrected by hand; null while it is the calculated one."),
     createdAt: z.iso.datetime(),
   })
   .openapi("ReplenishmentItem");
@@ -77,6 +85,10 @@ export const addReplenishmentItemDto = z
   .object({
     supplyId: z.uuid(),
     usagePurposeId: z.uuid(),
+    supplierId: z
+      .uuid()
+      .optional()
+      .describe("Supplier to order from; must be one of the article's suppliers."),
     requestedQuantity: storedQuantitySchema,
     unitId: z
       .uuid()
@@ -91,6 +103,10 @@ export const addReplenishmentItemDto = z
 export const updateReplenishmentItemDto = z
   .object({
     usagePurposeId: z.uuid().optional(),
+    supplierId: z
+      .uuid()
+      .optional()
+      .describe("Supplier to order from; must be one of the article's suppliers."),
     requestedQuantity: storedQuantitySchema.optional(),
     unitId: z
       .uuid()
@@ -103,10 +119,22 @@ export const updateReplenishmentItemDto = z
   .refine((value) => value.unitId === undefined || value.requestedQuantity !== undefined, {
     message: "A unit can only be given together with requestedQuantity",
   })
-  .refine((value) => value.usagePurposeId !== undefined || value.requestedQuantity !== undefined, {
-    message: "At least one field is required",
-  })
+  .refine(
+    (value) =>
+      value.usagePurposeId !== undefined ||
+      value.requestedQuantity !== undefined ||
+      value.supplierId !== undefined,
+    {
+      message: "At least one field is required",
+    },
+  )
   .openapi("UpdateReplenishmentItem");
+
+export const adjustReplenishmentItemTotalDto = z
+  .object({
+    lineTotal: moneyCentsSchema.describe("Corrected subtotal of the line, in cents."),
+  })
+  .openapi("AdjustReplenishmentItemTotal");
 
 export const submitReplenishmentDto = z
   .object({ businessDate: z.iso.date() })

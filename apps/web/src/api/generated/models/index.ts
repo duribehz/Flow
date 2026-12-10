@@ -8,6 +8,7 @@
 
 export * from "./acceptTransfer";
 export * from "./addReplenishmentItem";
+export * from "./adjustReplenishmentItemTotal";
 export * from "./analyticsSummary";
 export * from "./analyticsSummaryByBranchItem";
 export * from "./analyticsSummaryByDayItem";
@@ -135,6 +136,7 @@ export * from "./patchReceiptsReceiptId200";
 export * from "./patchReceiptsReceiptIdItemsItemId200";
 export * from "./patchReplenishmentsReplenishmentId200";
 export * from "./patchReplenishmentsReplenishmentIdItemsItemId200";
+export * from "./patchReplenishmentsReplenishmentIdItemsItemIdLineTotal200";
 export * from "./patchSuppliersSupplierId200";
 export * from "./patchSuppliesSupplyId200";
 export * from "./patchUsagePurposesUsagePurposeId200";
@@ -178,6 +180,7 @@ export * from "./replenishmentDetailRequestedBy";
 export * from "./replenishmentDetailStatus";
 export * from "./replenishmentItem";
 export * from "./replenishmentItemCategory";
+export * from "./replenishmentItemSupplier";
 export * from "./replenishmentItemSupply";
 export * from "./replenishmentItemUnit";
 export * from "./shipment";

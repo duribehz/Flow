@@ -1,0 +1,1 @@
+ALTER TABLE "replenishment_request_items" ADD COLUMN "line_total_adjusted_at" timestamp with time zone;

@@ -6,6 +6,7 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { ReplenishmentItemCategory } from "./replenishmentItemCategory";
+import type { ReplenishmentItemSupplier } from "./replenishmentItemSupplier";
 import type { ReplenishmentItemSupply } from "./replenishmentItemSupply";
 import type { ReplenishmentItemUnit } from "./replenishmentItemUnit";
 
@@ -14,6 +15,11 @@ export interface ReplenishmentItem {
   supply: ReplenishmentItemSupply;
   usagePurposeId: string;
   usagePurposeName: string;
+  /**
+   * Supplier the line is ordered from.
+   * @nullable
+   */
+  supplier: ReplenishmentItemSupplier;
   category: ReplenishmentItemCategory;
   unit: ReplenishmentItemUnit;
   /**
@@ -59,5 +65,10 @@ export interface ReplenishmentItem {
    * @minimum 0
    */
   lineTotal: number;
+  /**
+   * When the subtotal was corrected by hand; null while it is the calculated one.
+   * @nullable
+   */
+  lineTotalAdjustedAt: string | null;
   createdAt: string;
 }
