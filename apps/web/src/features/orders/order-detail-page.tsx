@@ -85,6 +85,7 @@ export function OrderDetailPage() {
   const [dirtyLineIds, setDirtyLineIds] = useState<Set<string>>(() => new Set());
   const [isCountPanelOpen, setCountPanelOpen] = usePersistentFlag("flow.order.countPanel");
   const [requestedSupply, setRequestedSupply] = useState<{ id: string; nonce: number }>();
+  const lineFilters = useSupplyFilters();
 
   const order = detailQuery.data?.status === 200 ? detailQuery.data.data.data : undefined;
   const supplies = suppliesQuery.data?.status === 200 ? suppliesQuery.data.data.data : [];
@@ -165,6 +166,23 @@ export function OrderDetailPage() {
   const hasUnsavedChanges = notes.trim() !== (order.notes ?? "") || dirtyLineIds.size > 0;
   const zeroQuantityItems = order.items.filter((item) => item.requestedQuantity <= 0);
   const hasZeroQuantityItems = zeroQuantityItems.length > 0;
+  // Filters apply to the lines already in the order, not to the article picker.
+  const lineSupplies = order.items.flatMap((item) => {
+    const supply = supplies.find((candidate) => candidate.id === item.supply.id);
+    return supply ? [supply] : [];
+  });
+  const visibleItems = order.items.filter((item) => {
+    const supply = supplies.find((candidate) => candidate.id === item.supply.id);
+    if (!matchesSupplyFilters(supply, { ...lineFilters.value, supplierId: "all" })) return false;
+    if (lineFilters.value.supplierId === "all") return true;
+    // Lines carry the supplier they are ordered from; fall back to the article's suppliers.
+    return item.supplier
+      ? item.supplier.id === lineFilters.value.supplierId
+      : matchesSupplyFilters(supply, {
+          categoryId: "all",
+          supplierId: lineFilters.value.supplierId,
+        });
+  });
 
   function addFromCount(supplyId: string) {
     setRequestedSupply((current) => ({ id: supplyId, nonce: (current?.nonce ?? 0) + 1 }));
@@ -342,6 +360,21 @@ export function OrderDetailPage() {
             />
           )}
 
+          {order.items.length > 0 && (
+            <div data-export-ignore className="flex flex-wrap items-center justify-between gap-3">
+              <SupplyFilters
+                supplies={lineSupplies}
+                value={lineFilters.value}
+                onChange={lineFilters.setValue}
+              />
+              {lineFilters.isActive && (
+                <p className="text-sm text-muted-foreground">
+                  Mostrando {visibleItems.length} de {order.items.length} artículos
+                </p>
+              )}
+            </div>
+          )}
+
           {order.items.length === 0 ? (
             <Card className="p-8 text-center text-sm text-muted-foreground">
               {isDraft
@@ -350,30 +383,36 @@ export function OrderDetailPage() {
             </Card>
           ) : (
             <div className="grid gap-3">
+              {visibleItems.length === 0 && (
+                <Card className="p-8 text-center text-sm text-muted-foreground">
+                  Ningún artículo del pedido coincide con los filtros.
+                </Card>
+              )}
               {order.items.map((item) => (
-                <OrderLine
-                  key={item.id}
-                  orderId={orderId}
-                  item={item}
-                  supply={supplies.find((supply) => supply.id === item.supply.id)}
-                  existingItems={order.items}
-                  purposes={purposes}
-                  editable={isDraft}
-                  canAdjustTotal={order.status === "submitted" || order.status === "fulfilled"}
-                  hasInvalidQuantity={item.requestedQuantity <= 0}
-                  onChanged={async () => {
-                    await detailQuery.mutate();
-                  }}
-                  onError={setActionError}
-                  onDirtyChange={(itemId, dirty) =>
-                    setDirtyLineIds((current) => {
-                      const next = new Set(current);
-                      if (dirty) next.add(itemId);
-                      else next.delete(itemId);
-                      return next;
-                    })
-                  }
-                />
+                <div key={item.id} className={visibleItems.includes(item) ? undefined : "hidden"}>
+                  <OrderLine
+                    orderId={orderId}
+                    item={item}
+                    supply={supplies.find((supply) => supply.id === item.supply.id)}
+                    existingItems={order.items}
+                    purposes={purposes}
+                    editable={isDraft}
+                    canAdjustTotal={order.status === "submitted" || order.status === "fulfilled"}
+                    hasInvalidQuantity={item.requestedQuantity <= 0}
+                    onChanged={async () => {
+                      await detailQuery.mutate();
+                    }}
+                    onError={setActionError}
+                    onDirtyChange={(itemId, dirty) =>
+                      setDirtyLineIds((current) => {
+                        const next = new Set(current);
+                        if (dirty) next.add(itemId);
+                        else next.delete(itemId);
+                        return next;
+                      })
+                    }
+                  />
+                </div>
               ))}
             </div>
           )}
@@ -486,7 +525,6 @@ function AddLineForm({
   // Supplier to order from; defaults to the article's first one (they come sorted by name).
   const [supplierId, setSupplierId] = useState("");
   const [error, setError] = useState("");
-  const filters = useSupplyFilters();
   const cardRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -501,16 +539,11 @@ function AddLineForm({
   }, [requestedSupply?.nonce]);
 
   const normalizedSearch = search.trim().toLowerCase();
-  const matches =
-    normalizedSearch || filters.isActive
-      ? supplies
-          .filter(
-            (supply) =>
-              matchesSupplyFilters(supply, filters.value) &&
-              `${supply.sku} ${supply.name}`.toLowerCase().includes(normalizedSearch),
-          )
-          .slice(0, 50)
-      : [];
+  const matches = normalizedSearch
+    ? supplies
+        .filter((supply) => `${supply.sku} ${supply.name}`.toLowerCase().includes(normalizedSearch))
+        .slice(0, 50)
+    : [];
   const selectedSupply = supplies.find((supply) => supply.id === supplyId);
   const report = selectedSupply
     ? lastReports.find((candidate) => candidate.supplyId === selectedSupply.id)
@@ -568,17 +601,8 @@ function AddLineForm({
 
   return (
     <Card ref={cardRef} data-export-ignore>
-      <CardHeader className="flex flex-wrap items-center justify-between gap-3">
+      <CardHeader>
         <CardTitle>Agregar artículo</CardTitle>
-        <SupplyFilters
-          supplies={supplies}
-          value={filters.value}
-          onChange={(value) => {
-            filters.setValue(value);
-            setSupplyId("");
-            if (supplyId) setSearch("");
-          }}
-        />
       </CardHeader>
       <CardContent>
         <form
@@ -622,9 +646,9 @@ function AddLineForm({
                 ))}
               </ul>
             )}
-            {!selectedSupply && (normalizedSearch || filters.isActive) && matches.length === 0 && (
+            {!selectedSupply && normalizedSearch && matches.length === 0 && (
               <p className="mt-2 text-xs text-muted-foreground">
-                Sin artículos que coincidan con la búsqueda y los filtros.
+                Sin artículos que coincidan con la búsqueda.
               </p>
             )}
             {selectedSupply && (
