@@ -586,6 +586,7 @@ function AddLineForm({
       setQuantity("");
       setSearch("");
       setSupplyId("");
+      setPurposeId("");
     }
   }
 
