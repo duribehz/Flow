@@ -13,5 +13,13 @@
     "typecheck:api": "bun run --filter api typecheck",
     "check": "bun run --filter '*' check",
     "test": "bun run --filter '*' test"
+  },
+  "module": "index.ts",
+  "type": "module",
+  "devDependencies": {
+    "@types/bun": "latest"
+  },
+  "peerDependencies": {
+    "typescript": "^5"
   }
 }
