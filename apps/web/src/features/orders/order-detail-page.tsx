@@ -60,6 +60,7 @@ import {
   todayIsoDate,
 } from "@/lib/operational-format";
 import { OrderCountPanel } from "./order-count-panel";
+import { PrintSheet } from "@/components/operational/print-sheet";
 
 import { UnitSelect } from "@/components/operational/unit-select";
 import {
@@ -471,6 +472,33 @@ export function OrderDetailPage() {
             </CardContent>
           </Card>
         )}
+
+        <PrintSheet
+          title={`Pedido ${order.requestNumber} · ${order.branch.name}`}
+          subtitle={formatDateTime(order.submittedAt ?? order.createdAt)}
+          columns={[
+            { header: "Artículo" },
+            { header: "Proveedor" },
+            { header: "Cantidad", align: "right" },
+          ]}
+          rows={[...order.items]
+            .sort((a, b) => a.supply.name.localeCompare(b.supply.name, "es"))
+            .map((item) => {
+              const supply = supplies.find((candidate) => candidate.id === item.supply.id);
+              return {
+                key: item.id,
+                cells: [
+                  item.supply.name,
+                  item.supplier?.name ?? "—",
+                  formatEntryQuantity(
+                    item.requestedQuantity,
+                    item,
+                    supplyUnitOptions(supply ?? { unit: item.unit, extraUnits: [] }),
+                  ),
+                ],
+              };
+            })}
+        />
       </PageFrame>
       {isCountPanelOpen && (
         <OrderCountPanel

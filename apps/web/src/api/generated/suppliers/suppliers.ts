@@ -6,7 +6,7 @@
  * OpenAPI spec version: 1.0.0
  */
 import useSwr from "swr";
-import type { Key, SWRConfiguration } from "swr";
+import type { Arguments, Key, SWRConfiguration } from "swr";
 
 import useSWRMutation from "swr/mutation";
 import type { SWRMutationConfiguration } from "swr/mutation";
@@ -14,6 +14,7 @@ import type { SWRMutationConfiguration } from "swr/mutation";
 import type {
   ApiError,
   CreateSupplier,
+  DeleteSuppliersSupplierId200,
   GetSuppliers200,
   GetSuppliersSupplierId200,
   PatchSuppliersSupplierId200,
@@ -365,6 +366,95 @@ export const usePatchSuppliersSupplierId = <TError = ApiError>(
 
   const swrKey = swrOptions?.swrKey ?? getPatchSuppliersSupplierIdMutationKey(supplierId);
   const swrFn = getPatchSuppliersSupplierIdMutationFetcher(supplierId, requestOptions);
+
+  const query = useSWRMutation(swrKey, swrFn, swrOptions);
+
+  return {
+    swrKey,
+    ...query,
+  };
+};
+export type deleteSuppliersSupplierIdResponse200 = {
+  data: DeleteSuppliersSupplierId200;
+  status: 200;
+};
+
+export type deleteSuppliersSupplierIdResponse404 = {
+  data: ApiError;
+  status: 404;
+};
+
+export type deleteSuppliersSupplierIdResponse409 = {
+  data: ApiError;
+  status: 409;
+};
+
+export type deleteSuppliersSupplierIdResponseSuccess = deleteSuppliersSupplierIdResponse200 & {
+  headers: Headers;
+};
+export type deleteSuppliersSupplierIdResponseError = (
+  | deleteSuppliersSupplierIdResponse404
+  | deleteSuppliersSupplierIdResponse409
+) & {
+  headers: Headers;
+};
+
+export type deleteSuppliersSupplierIdResponse =
+  | deleteSuppliersSupplierIdResponseSuccess
+  | deleteSuppliersSupplierIdResponseError;
+
+export const getDeleteSuppliersSupplierIdUrl = (supplierId: string) => {
+  return `/v1/suppliers/${supplierId}`;
+};
+
+/**
+ * @summary Delete a supplier that no order uses
+ */
+export const deleteSuppliersSupplierId = async (
+  supplierId: string,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<deleteSuppliersSupplierIdResponse> => {
+  return apiClient<deleteSuppliersSupplierIdResponse>(getDeleteSuppliersSupplierIdUrl(supplierId), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteSuppliersSupplierIdMutationFetcher = (
+  supplierId: string,
+  options?: SecondParameter<typeof apiClient>,
+) => {
+  return (_: Key, __: { arg: Arguments }) => {
+    return deleteSuppliersSupplierId(supplierId, options);
+  };
+};
+export const getDeleteSuppliersSupplierIdMutationKey = (supplierId: string) =>
+  [`/v1/suppliers/${supplierId}`] as const;
+
+export type DeleteSuppliersSupplierIdMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteSuppliersSupplierId>>
+>;
+
+/**
+ * @summary Delete a supplier that no order uses
+ */
+export const useDeleteSuppliersSupplierId = <TError = ApiError>(
+  supplierId: string,
+  options?: {
+    swr?: SWRMutationConfiguration<
+      Awaited<ReturnType<typeof deleteSuppliersSupplierId>>,
+      TError,
+      Key,
+      Arguments,
+      Awaited<ReturnType<typeof deleteSuppliersSupplierId>>
+    > & { swrKey?: string };
+    request?: SecondParameter<typeof apiClient>;
+  },
+) => {
+  const { swr: swrOptions, request: requestOptions } = options ?? {};
+
+  const swrKey = swrOptions?.swrKey ?? getDeleteSuppliersSupplierIdMutationKey(supplierId);
+  const swrFn = getDeleteSuppliersSupplierIdMutationFetcher(supplierId, requestOptions);
 
   const query = useSWRMutation(swrKey, swrFn, swrOptions);
 

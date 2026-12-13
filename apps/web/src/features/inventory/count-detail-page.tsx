@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { Check, CircleAlert, Loader2, Plus, Save, Search, Send, X } from "lucide-react";
 
+import { useGetAuthMe } from "@/api/generated/authentication/authentication";
 import { useGetBranches } from "@/api/generated/branches/branches";
 import { useGetInventoryLastReports } from "@/api/generated/inventory/inventory";
 import { useGetTransfers } from "@/api/generated/transfers/transfers";
@@ -19,6 +20,7 @@ import { entryQuantityToInput, formatEntryQuantity, supplyUnitOptions } from "@/
 import { ApiError } from "@/api/http-client";
 import { PageFrame, PageHeader } from "@/components/operational/page-header";
 import { ExportActions } from "@/components/operational/export-actions";
+import { PrintSheet } from "@/components/operational/print-sheet";
 import { BackButton } from "@/components/operational/back-button";
 import { StatusBadge } from "@/components/operational/status-badge";
 import {
@@ -49,6 +51,10 @@ export function CountDetailPage() {
   const updateCount = usePatchInventoryCountsCountId<ApiError>(countId);
   const submitCount = usePostInventoryCountsCountIdSubmit<ApiError>(countId);
   const reviewCount = usePostInventoryCountsCountIdReview<ApiError>(countId);
+  const meQuery = useGetAuthMe<ApiError>();
+  const role = meQuery.data?.status === 200 ? meQuery.data.data.data.role : undefined;
+  // Only administrators confirm a review; managers don't even see the button.
+  const canReview = role === "admin" || role === "super_admin";
   const [values, setValues] = useState<Record<string, string>>({});
   const [baselineValues, setBaselineValues] = useState<Record<string, string>>({});
   const [savingSupplyId, setSavingSupplyId] = useState<string>();
@@ -625,7 +631,7 @@ export function CountDetailPage() {
               </Button>
             </div>
           )}
-          {count.status === "submitted" && (
+          {count.status === "submitted" && canReview && (
             <Button variant="default" disabled={isBusy} onClick={() => void handleReview()}>
               {reviewCount.isMutating ? <Loader2 className="animate-spin" /> : <Check />}
               Marcar como revisado
@@ -633,6 +639,26 @@ export function CountDetailPage() {
           )}
         </div>
       </section>
+
+      <PrintSheet
+        title={`Existencias · ${branchName ?? ""}`}
+        subtitle={day ? formatDate(day.businessDate) : undefined}
+        columns={[{ header: "Artículo" }, { header: "Cierre", align: "right" }]}
+        rows={count.items
+          .map((item) => {
+            const supply = supplyById.get(item.supplyId);
+            return {
+              key: item.id,
+              name: supply?.name ?? "Artículo no disponible",
+              closing:
+                item.closingQuantity == null
+                  ? "—"
+                  : formatEntryQuantity(item.closingQuantity, item, supplyUnitOptions(supply)),
+            };
+          })
+          .sort((a, b) => a.name.localeCompare(b.name, "es"))
+          .map((row) => ({ key: row.key, cells: [row.name, row.closing] }))}
+      />
     </PageFrame>
   );
 }

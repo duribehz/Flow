@@ -1,10 +1,15 @@
 import { useState } from "react";
-import { Pencil, Plus, RefreshCw, Truck } from "lucide-react";
+import { Pencil, Plus, RefreshCw, SearchX, Truck } from "lucide-react";
 
 import type { Supplier } from "@/api/generated/models";
-import { useGetSuppliers } from "@/api/generated/suppliers/suppliers";
+import { deleteSuppliersSupplierId, useGetSuppliers } from "@/api/generated/suppliers/suppliers";
 import { ApiError } from "@/api/http-client";
-import { TableCard } from "@/components/operational/data-table";
+import { TableCard, TableSearch, TableToolbar } from "@/components/operational/data-table";
+import {
+  DeleteColumnHead,
+  DeleteRowCell,
+  useCanDeleteOperations,
+} from "@/components/operational/delete-row-button";
 import { PageFrame, PageHeader } from "@/components/operational/page-header";
 import { Button } from "@/components/ui/button";
 import {
@@ -28,7 +33,20 @@ export function SuppliersPage() {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editing, setEditing] = useState<Supplier>();
   const { data, error, isLoading, mutate } = useGetSuppliers<ApiError>();
-  const suppliers = data?.data.data ?? [];
+  const [search, setSearch] = useState("");
+  const canDelete = useCanDeleteOperations();
+  const columnCount = canDelete ? 5 : 4;
+  const allSuppliers = data?.data.data ?? [];
+  const normalizedSearch = search.trim().toLowerCase();
+  const suppliers = normalizedSearch
+    ? allSuppliers.filter((supplier) =>
+        [supplier.name, supplier.phoneNumber, supplier.email]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase()
+          .includes(normalizedSearch),
+      )
+    : allSuppliers;
 
   return (
     <>
@@ -43,6 +61,15 @@ export function SuppliersPage() {
           }
         />
 
+        <TableToolbar>
+          <TableSearch
+            aria-label="Buscar proveedores"
+            placeholder="Buscar por nombre, teléfono o correo"
+            value={search}
+            onChange={(event) => setSearch(event.currentTarget.value)}
+          />
+        </TableToolbar>
+
         <TableCard>
           <Table className="min-w-[680px]">
             <TableHeader>
@@ -53,13 +80,14 @@ export function SuppliersPage() {
                 <TableHead className="w-12">
                   <span className="sr-only">Acciones</span>
                 </TableHead>
+                {canDelete && <DeleteColumnHead />}
               </TableRow>
             </TableHeader>
             <TableBody>
-              {isLoading && <LoadingRows />}
+              {isLoading && <LoadingRows columnCount={columnCount} />}
               {!isLoading && error && (
                 <TableRow className="hover:bg-transparent">
-                  <TableCell colSpan={4} className="h-[280px] p-6">
+                  <TableCell colSpan={columnCount} className="h-[280px] p-6">
                     <Empty>
                       <EmptyHeader>
                         <EmptyMedia variant="icon">
@@ -93,11 +121,44 @@ export function SuppliersPage() {
                         <Pencil />
                       </Button>
                     </TableCell>
+                    {canDelete && (
+                      <DeleteRowCell
+                        label={`Borrar proveedor ${supplier.name}`}
+                        title={`¿Borrar el proveedor ${supplier.name}?`}
+                        description="El proveedor dejará de aparecer en el listado y se quitará de los artículos que lo tengan asignado."
+                        errorMessage={(cause) =>
+                          cause instanceof ApiError && cause.status === 409
+                            ? "No se puede borrar: el proveedor tiene órdenes de compra o solicitudes de reabastecimiento."
+                            : undefined
+                        }
+                        onDelete={async () => {
+                          await deleteSuppliersSupplierId(supplier.id);
+                          await mutate();
+                        }}
+                      />
+                    )}
                   </TableRow>
                 ))}
-              {!isLoading && !error && suppliers.length === 0 && (
+              {!isLoading && !error && allSuppliers.length > 0 && suppliers.length === 0 && (
                 <TableRow className="hover:bg-transparent">
-                  <TableCell colSpan={4} className="h-[280px] p-6">
+                  <TableCell colSpan={columnCount} className="h-[280px] p-6">
+                    <Empty>
+                      <EmptyHeader>
+                        <EmptyMedia variant="icon">
+                          <SearchX />
+                        </EmptyMedia>
+                        <EmptyTitle>Sin resultados</EmptyTitle>
+                        <EmptyDescription>
+                          Ningún proveedor coincide con “{search.trim()}”.
+                        </EmptyDescription>
+                      </EmptyHeader>
+                    </Empty>
+                  </TableCell>
+                </TableRow>
+              )}
+              {!isLoading && !error && allSuppliers.length === 0 && (
+                <TableRow className="hover:bg-transparent">
+                  <TableCell colSpan={columnCount} className="h-[280px] p-6">
                     <Empty>
                       <EmptyHeader>
                         <EmptyMedia variant="icon">
@@ -132,10 +193,10 @@ export function SuppliersPage() {
   );
 }
 
-function LoadingRows() {
+function LoadingRows({ columnCount }: { columnCount: number }) {
   return Array.from({ length: 4 }, (_, index) => (
     <TableRow key={index} className="hover:bg-transparent">
-      <TableCell colSpan={4}>
+      <TableCell colSpan={columnCount}>
         <div className="h-4 w-full max-w-[720px] animate-pulse rounded bg-muted" />
       </TableCell>
     </TableRow>

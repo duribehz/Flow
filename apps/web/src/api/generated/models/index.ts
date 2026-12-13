@@ -46,6 +46,7 @@ export * from "./deleteInventoryDaysDayId200";
 export * from "./deleteReceiptsReceiptId200";
 export * from "./deleteReplenishmentsReplenishmentId200";
 export * from "./deleteReplenishmentsReplenishmentIdItemsItemId200";
+export * from "./deleteSuppliersSupplierId200";
 export * from "./deleteSuppliesSupplyId200";
 export * from "./deleteTransfersTransferId200";
 export * from "./deleteUsersUserId200";

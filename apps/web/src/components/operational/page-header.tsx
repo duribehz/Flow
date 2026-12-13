@@ -31,10 +31,7 @@ export function PageHeader({
 export function PageFrame({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <main
-      className={cn(
-        "mx-auto w-full max-w-[1180px] space-y-6 px-5 py-6 sm:px-8 sm:py-8",
-        className,
-      )}
+      className={cn("mx-auto w-full max-w-[1180px] space-y-6 px-5 py-6 sm:px-8 sm:py-8", className)}
     >
       {children}
     </main>

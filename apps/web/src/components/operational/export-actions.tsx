@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 
 /**
  * "Imprimir" and "Descargar imagen" buttons. Both export the page's <main> (the PageFrame the
- * buttons live in). Buttons and anything marked `data-export-ignore` are left out, so the
+ * buttons live in); "Imprimir" prints the page's PrintSheet instead when it has one. Buttons and anything marked `data-export-ignore` are left out, so the
  * result shows the record, not the controls.
  */
 export function ExportActions({ fileName }: { fileName: string }) {
@@ -19,7 +19,9 @@ export function ExportActions({ fileName }: { fileName: string }) {
   }
 
   function handlePrint() {
-    const root = findRoot();
+    const main = findRoot();
+    // A page with a compact PrintSheet prints that instead of everything on screen.
+    const root = main?.querySelector<HTMLElement>("[data-print-sheet]") ?? main;
     if (!root) return;
     const path: HTMLElement[] = [];
     for (let node = root.parentElement; node && node !== document.body; node = node.parentElement) {

@@ -6,7 +6,7 @@ import { configureOpenApi } from "@/infrastructure/http/openapi.js";
 import type { State } from "@/infrastructure/http/state.js";
 import type { Executor } from "@/infrastructure/database/client.js";
 import type { NewSupplier, Supplier } from "../entities/supplier.js";
-import type { SupplierRepo } from "../interfaces/supplier-repo.js";
+import type { DeleteSupplierOutcome, SupplierRepo } from "../interfaces/supplier-repo.js";
 
 const supplier: Supplier = {
   id: "10000000-0000-4000-8000-000000000001",
@@ -24,6 +24,11 @@ const supplierRepo = {
   update: mock(async (id: string, changes: NewSupplier): Promise<Supplier | undefined> => ({
     id,
     ...changes,
+  })),
+  countUses: mock(async (_id: string) => 0),
+  delete: mock(async (_id: string): Promise<DeleteSupplierOutcome> => ({
+    status: "deleted",
+    supplier,
   })),
 } satisfies SupplierRepo;
 
@@ -172,10 +177,50 @@ describe("supplier routes", () => {
     expect(await response.json()).toMatchObject({ error: { code: "SUPPLIER_NAME_CONFLICT" } });
   });
 
+  test("deletes a supplier no order uses", async () => {
+    const response = await createTestApp().request(`/v1/suppliers/${supplier.id}`, {
+      method: "DELETE",
+    });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ data: supplier });
+    expect(supplierRepo.delete).toHaveBeenCalledWith(supplier.id);
+  });
+
+  test("refuses to delete a supplier with orders", async () => {
+    supplierRepo.countUses.mockImplementationOnce(async () => 3);
+    const response = await createTestApp().request(`/v1/suppliers/${supplier.id}`, {
+      method: "DELETE",
+    });
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ error: { code: "SUPPLIER_IN_USE" } });
+    expect(supplierRepo.delete).not.toHaveBeenCalled();
+  });
+
+  test("answers 409 when an order arrives while deleting", async () => {
+    supplierRepo.delete.mockImplementationOnce(async () => ({ status: "in_use" }));
+    const response = await createTestApp().request(`/v1/suppliers/${supplier.id}`, {
+      method: "DELETE",
+    });
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ error: { code: "SUPPLIER_IN_USE" } });
+  });
+
+  test("answers 404 when deleting a missing supplier", async () => {
+    supplierRepo.delete.mockImplementationOnce(async () => ({ status: "not_found" }));
+    const response = await createTestApp().request(`/v1/suppliers/${supplier.id}`, {
+      method: "DELETE",
+    });
+
+    expect(response.status).toBe(404);
+  });
+
   test("publishes all operations in OpenAPI", async () => {
     const response = await createTestApp().request("/v1/openapi.json");
     const document = (await response.json()) as {
-      paths: Record<string, { get?: unknown; post?: unknown; patch?: unknown }>;
+      paths: Record<string, { get?: unknown; post?: unknown; patch?: unknown; delete?: unknown }>;
     };
 
     expect(response.status).toBe(200);
@@ -183,5 +228,6 @@ describe("supplier routes", () => {
     expect(document.paths["/v1/suppliers"]?.get).toBeDefined();
     expect(document.paths["/v1/suppliers"]?.post).toBeDefined();
     expect(document.paths["/v1/suppliers/{supplierId}"]?.get).toBeDefined();
+    expect(document.paths["/v1/suppliers/{supplierId}"]?.delete).toBeDefined();
   });
 });

@@ -20,6 +20,7 @@ import { UnitSelect } from "@/components/operational/unit-select";
 import { entryQuantityToInput, formatEntryQuantity, supplyUnitOptions } from "@/lib/supply-units";
 import { ApiError } from "@/api/http-client";
 import { ExportActions } from "@/components/operational/export-actions";
+import { PrintSheet } from "@/components/operational/print-sheet";
 import { BackButton } from "@/components/operational/back-button";
 import { PageFrame, PageHeader } from "@/components/operational/page-header";
 import { StatusBadge } from "@/components/operational/status-badge";
@@ -266,6 +267,27 @@ export function ReceiptDetailPage() {
               onCreated={() => incidentsQuery.mutate()}
             />
           )}
+
+          <PrintSheet
+            title={`Recepción ${receipt.receiptNumber} · ${receipt.branch.name}`}
+            subtitle={formatDate(receipt.businessDate)}
+            columns={[{ header: "Artículo" }, { header: "Recibido", align: "right" }]}
+            rows={[...receipt.items]
+              .sort((a, b) => a.supply.name.localeCompare(b.supply.name, "es"))
+              .map((item) => ({
+                key: item.id,
+                cells: [
+                  item.supply.name,
+                  item.receivedQuantity == null
+                    ? "—"
+                    : formatEntryQuantity(
+                        item.receivedQuantity,
+                        item,
+                        supplyUnitOptions(supplyById.get(item.supply.id)),
+                      ),
+                ],
+              }))}
+          />
         </>
       )}
     </PageFrame>

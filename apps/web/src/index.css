@@ -129,6 +129,10 @@
   }
 }
 
+@page {
+  margin: 12mm;
+}
+
 /* Printing one record (see ExportActions): only the page's <main> and the chain of
    elements that contain it are printed, without the app shell or the page controls. */
 @media print {
@@ -148,6 +152,9 @@
   body.printing-export [data-export-root] {
     max-width: none !important;
     padding: 0 !important;
+  }
+  body.printing-export [data-export-root][data-print-sheet] {
+    display: block !important;
   }
   body.printing-export [data-export-root] [data-slot="button"],
   body.printing-export [data-export-root] [data-export-ignore] {

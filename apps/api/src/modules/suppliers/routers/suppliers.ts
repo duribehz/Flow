@@ -9,6 +9,7 @@ import type { State } from "@/infrastructure/http/state.js";
 import { DrizzleSupplierRepo } from "../repositories/supplier-repo.js";
 import { suppliers } from "../schema/suppliers.js";
 import { CreateSupplierRequest, createSupplierUseCase } from "../usecases/create-supplier.js";
+import { deleteSupplierUseCase } from "../usecases/delete-supplier.js";
 import { getSupplierUseCase } from "../usecases/get-supplier.js";
 import { getSuppliersUseCase } from "../usecases/get-suppliers.js";
 import { UpdateSupplierRequest, updateSupplierUseCase } from "../usecases/update-supplier.js";
@@ -159,6 +160,40 @@ suppliersRouter.openapi(
       ctx.req.valid("json"),
       supplierDeps(ctx.get("db")),
     );
+    if (result.isErr()) {
+      const { body, status } = errorResponse(result.unwrapErr());
+      return ctx.json(body, status);
+    }
+    return ctx.json({ data: result.unwrap() }, 200);
+  },
+);
+
+suppliersRouter.openapi(
+  createRoute({
+    method: "delete",
+    path: "/{supplierId}",
+    operationId: "deleteSuppliersSupplierId",
+    tags: ["Suppliers"],
+    summary: "Delete a supplier that no order uses",
+    request: { params: SupplierIdParams },
+    responses: {
+      200: {
+        description: "Supplier deleted",
+        content: { "application/json": { schema: z.object({ data: SupplierResponse }) } },
+      },
+      404: {
+        description: "Supplier not found",
+        content: { "application/json": { schema: errorSchema } },
+      },
+      409: {
+        description: "Supplier has purchase orders or replenishment requests",
+        content: { "application/json": { schema: errorSchema } },
+      },
+    },
+  }),
+  async (ctx) => {
+    const { supplierId } = ctx.req.valid("param");
+    const result = await deleteSupplierUseCase(supplierId, supplierDeps(ctx.get("db")));
     if (result.isErr()) {
       const { body, status } = errorResponse(result.unwrapErr());
       return ctx.json(body, status);
