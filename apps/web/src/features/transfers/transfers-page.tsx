@@ -406,7 +406,7 @@ function CreateTransferDialog({
     <dialog
       ref={dialogRef}
       aria-labelledby="create-transfer-title"
-      className="m-auto max-h-[calc(100%-2rem)] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-xl bg-background p-0 text-foreground shadow-xl ring-1 ring-foreground/10 backdrop:bg-foreground/35"
+      className="m-auto max-h-[calc(100%-2rem)] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-xl bg-background p-0 text-foreground shadow-xl ring-1 ring-foreground/10 backdrop:bg-black/10 backdrop:backdrop-blur-xs"
       onCancel={(event) => {
         event.preventDefault();
         if (!create.isMutating) onClose();

@@ -198,7 +198,7 @@ export function AppShell() {
           <button
             type="button"
             aria-label="Cerrar navegación"
-            className="absolute inset-0 bg-foreground/45 backdrop-blur-[1px]"
+            className="absolute inset-0 bg-black/10 supports-backdrop-filter:backdrop-blur-xs"
             onClick={() => setIsNavigationOpen(false)}
           />
           <aside

@@ -111,7 +111,7 @@ export function DeleteRowCell({
       </span>
 
       {isOpen && (
-        <div className="fixed inset-0 z-[70] flex cursor-default items-center justify-center bg-foreground/35 p-4 text-left">
+        <div className="fixed inset-0 z-[70] flex cursor-default items-center justify-center bg-black/10 supports-backdrop-filter:backdrop-blur-xs p-4 text-left">
           <div
             role="alertdialog"
             aria-modal="true"

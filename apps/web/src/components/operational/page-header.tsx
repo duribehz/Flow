@@ -13,15 +13,15 @@ export function PageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <header className="flex flex-col gap-5 border-b border-border/70 pb-7 sm:flex-row sm:items-end sm:justify-between">
-      <div className="max-w-2xl">
+    <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex max-w-2xl flex-col gap-1">
         {eyebrow && (
-          <p className="mb-2 text-xs font-semibold tracking-[0.2em] text-muted-foreground uppercase">
+          <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
             {eyebrow}
           </p>
         )}
-        <h1 className="text-3xl font-semibold tracking-[-0.035em] sm:text-4xl">{title}</h1>
-        <p className="mt-2 text-sm leading-6 text-muted-foreground sm:text-base">{description}</p>
+        <h1 className="text-2xl font-semibold tracking-[-0.5px]">{title}</h1>
+        <p className="text-sm text-muted-foreground">{description}</p>
       </div>
       {actions && <div className="flex shrink-0 flex-wrap gap-2">{actions}</div>}
     </header>
@@ -32,7 +32,7 @@ export function PageFrame({ children, className }: { children: ReactNode; classN
   return (
     <main
       className={cn(
-        "mx-auto w-full max-w-[1180px] space-y-7 px-5 py-8 sm:px-8 sm:py-10",
+        "mx-auto w-full max-w-[1180px] space-y-6 px-5 py-6 sm:px-8 sm:py-8",
         className,
       )}
     >
