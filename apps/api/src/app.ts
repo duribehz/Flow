@@ -20,7 +20,10 @@ import { transfersRouter } from "./modules/transfers/routers/transfers.js";
 import { usagePurposesRouter } from "./modules/usage-purposes/routers/usage-purposes.js";
 import { usersRouter } from "./modules/users/routers/users.js";
 import { errorHandler } from "./shared/error-handler.js";
-import { authenticateRequest, authorizeRoleRoutes } from "./modules/auth/middlewares/auth-middleware.js";
+import {
+  authenticateRequest,
+  authorizeRoleRoutes,
+} from "./modules/auth/middlewares/auth-middleware.js";
 import { configureOpenApi } from "./shared/openapi.js";
 import type { State } from "./shared/state.js";
 import { DB } from "./infrastructure/database/client.js";

@@ -1,6 +1,11 @@
+/**
+ * Tests for `src/shared/password.ts`: argon2id hashes verify the right password and reject a wrong
+ * one, and legacy plain-text passwords are still compared and flagged for rehashing.
+ */
+
 import { describe, expect, test } from "bun:test";
 
-import { hashPassword, isLegacyPasswordHash, verifyPassword } from "./password.js";
+import { hashPassword, isLegacyPasswordHash, verifyPassword } from "@/shared/password.js";
 
 describe("passwords", () => {
   test("verifies an argon2id hash", async () => {

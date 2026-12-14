@@ -1,6 +1,15 @@
+/**
+ * Tests for `src/infrastructure/database/pg-error.ts`: `isPgError` finds a Postgres error code
+ * on the driver error or on the cause of a wrapped error, and rejects other codes and values.
+ */
+
 import { describe, expect, test } from "bun:test";
 
-import { isPgError, PG_FOREIGN_KEY_VIOLATION, PG_UNIQUE_VIOLATION } from "./pg-error.js";
+import {
+  isPgError,
+  PG_FOREIGN_KEY_VIOLATION,
+  PG_UNIQUE_VIOLATION,
+} from "@/infrastructure/database/pg-error.js";
 
 describe("isPgError", () => {
   test("finds the code on the driver error", () => {

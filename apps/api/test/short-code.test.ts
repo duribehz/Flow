@@ -1,6 +1,11 @@
+/**
+ * Tests for `src/shared/short-code.ts`: the short codes people see for records are 8 uppercase
+ * hex characters and do not repeat across consecutive calls.
+ */
+
 import { describe, expect, test } from "bun:test";
 
-import { generateShortCode } from "./short-code.js";
+import { generateShortCode } from "@/shared/short-code.js";
 
 describe("generateShortCode", () => {
   test("returns 8 uppercase hex characters", () => {

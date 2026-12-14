@@ -6,7 +6,6 @@
     "dev": "bun --watch src/index.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "bun src/infrastructure/database/migrate.ts",
-    "db:seed": "bun src/infrastructure/database/seed-demo.ts",
     "db:bootstrap-super-admin": "bun src/infrastructure/database/bootstrap-super-admin.ts",
     "test": "bun test",
     "typecheck": "tsc --noEmit",

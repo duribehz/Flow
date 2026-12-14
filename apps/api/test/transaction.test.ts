@@ -1,8 +1,14 @@
+/**
+ * Tests for `src/infrastructure/database/transaction.ts`: `inTransactionResult` commits when the
+ * work returns `Ok`, rolls back and returns the error on `Err`, and rolls back both levels when a
+ * nested transaction fails. Uses a fake connection, no real database.
+ */
+
 import { describe, expect, test } from "bun:test";
 import { Err, Ok } from "oxide.ts";
 
-import type { Executor } from "./client.js";
-import { inTransactionResult } from "./transaction.js";
+import type { Executor } from "@/infrastructure/database/client.js";
+import { inTransactionResult } from "@/infrastructure/database/transaction.js";
 
 /** A connection whose transactions record whether they committed or rolled back. */
 function fakeConnection() {
