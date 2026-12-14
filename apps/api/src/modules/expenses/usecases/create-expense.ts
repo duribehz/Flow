@@ -1,7 +1,7 @@
 import { z } from "@hono/zod-openapi";
 import { Err, Ok, type Result } from "oxide.ts";
 
-import { moneyCentsSchema } from "@/infrastructure/http/contracts.js";
+import { moneyCentsSchema } from "@/shared/contracts.js";
 import { createExpense, type ExpenseDetail, type ExpenseRuleError } from "../entities/expense.js";
 import type { ExpenseRepo } from "../interfaces/expense-repo.js";
 import { ExpenseBranchNotFoundError } from "./errors.js";

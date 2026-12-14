@@ -1,6 +1,6 @@
 import { z } from "@hono/zod-openapi";
 
-import { moneyCentsSchema } from "@/infrastructure/http/contracts.js";
+import { moneyCentsSchema } from "@/shared/contracts.js";
 import type { ExpenseDetail } from "../entities/expense.js";
 
 export const ExpenseResponse = z

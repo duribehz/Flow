@@ -1,6 +1,6 @@
 import { z } from "@hono/zod-openapi";
 
-import { storedQuantitySchema } from "@/infrastructure/http/contracts.js";
+import { storedQuantitySchema } from "@/shared/contracts.js";
 import { SETTING_MODES, type BranchSupplySetting } from "../entities/branch-supply-setting.js";
 
 export const WeeklyTargetSchema = z.object({

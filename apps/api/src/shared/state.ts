@@ -1,4 +1,4 @@
-import type { Executor } from "../database/client.js";
+import type { Executor } from "@/infrastructure/database/client.js";
 import type { UserRole } from "@/modules/users/entities/user.js";
 
 export type State = {

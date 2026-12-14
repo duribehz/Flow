@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 
-import { hashPassword } from "@/infrastructure/password.js";
+import { hashPassword } from "@/shared/password.js";
 import { DB, pool } from "./client.js";
 import { users } from "../../modules/users/schema/users.js";
 

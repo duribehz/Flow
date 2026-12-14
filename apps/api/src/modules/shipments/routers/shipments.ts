@@ -1,9 +1,9 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 
 import type { Executor } from "@/infrastructure/database/client.js";
-import { errorSchema } from "@/infrastructure/http/contracts.js";
-import { errorResponse } from "@/infrastructure/http/error-response.js";
-import type { State } from "@/infrastructure/http/state.js";
+import { errorSchema } from "@/shared/contracts.js";
+import { errorResponse } from "@/shared/errors.js";
+import type { State } from "@/shared/state.js";
 import { DrizzleShipmentRepo } from "../repositories/shipment-repo.js";
 import { getShipmentUseCase } from "../usecases/get-shipment.js";
 import { ListShipmentsQuery, listShipmentsUseCase } from "../usecases/list-shipments.js";

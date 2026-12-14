@@ -1,7 +1,7 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 
-import { errorSchema } from "@/infrastructure/http/contracts.js";
-import type { State } from "@/infrastructure/http/state.js";
+import { errorSchema } from "@/shared/contracts.js";
+import type { State } from "@/shared/state.js";
 import { DrizzleAnalyticsRepo } from "../repositories/analytics-repo.js";
 import {
   AnalyticsSummaryQuery,

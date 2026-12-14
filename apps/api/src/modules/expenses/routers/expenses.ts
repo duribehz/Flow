@@ -1,9 +1,9 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 
 import type { Executor } from "@/infrastructure/database/client.js";
-import { errorSchema } from "@/infrastructure/http/contracts.js";
-import { errorResponse } from "@/infrastructure/http/error-response.js";
-import type { State } from "@/infrastructure/http/state.js";
+import { errorSchema } from "@/shared/contracts.js";
+import { errorResponse } from "@/shared/errors.js";
+import type { State } from "@/shared/state.js";
 import { DrizzleExpenseRepo } from "../repositories/expense-repo.js";
 import { CreateExpenseRequest, createExpenseUseCase } from "../usecases/create-expense.js";
 import { deleteExpenseUseCase } from "../usecases/delete-expense.js";

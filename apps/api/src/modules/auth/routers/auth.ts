@@ -5,12 +5,12 @@ import {
   clearedSessionCookie,
   readSessionToken,
   sessionCookie,
-} from "@/infrastructure/http/auth-middleware.js";
-import { errorSchema } from "@/infrastructure/http/contracts.js";
-import { errorResponse } from "@/infrastructure/http/error-response.js";
-import type { State } from "@/infrastructure/http/state.js";
-import { hashPassword, isLegacyPasswordHash, verifyPassword } from "@/infrastructure/password.js";
-import { generateSessionToken, hashSessionToken } from "@/infrastructure/session-token.js";
+} from "@/modules/auth/middlewares/auth-middleware.js";
+import { errorSchema } from "@/shared/contracts.js";
+import { errorResponse } from "@/shared/errors.js";
+import type { State } from "@/shared/state.js";
+import { hashPassword, isLegacyPasswordHash, verifyPassword } from "@/shared/password.js";
+import { generateSessionToken, hashSessionToken } from "@/modules/auth/entities/session-token.js";
 import { toUserResponse, UserResponse } from "../../users/usecases/user-response.js";
 import { DrizzleAuthRepo } from "../repositories/auth-repo.js";
 import { getCurrentUserUseCase } from "../usecases/get-current-user.js";

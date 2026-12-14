@@ -1,10 +1,10 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 
 import type { Executor } from "@/infrastructure/database/client.js";
-import { errorSchema } from "@/infrastructure/http/contracts.js";
-import { errorResponse } from "@/infrastructure/http/error-response.js";
-import type { State } from "@/infrastructure/http/state.js";
-import { hashPassword } from "@/infrastructure/password.js";
+import { errorSchema } from "@/shared/contracts.js";
+import { errorResponse } from "@/shared/errors.js";
+import type { State } from "@/shared/state.js";
+import { hashPassword } from "@/shared/password.js";
 import { DrizzleUserRepo } from "../repositories/user-repo.js";
 import { CreateUserRequest, createUserUseCase } from "../usecases/create-user.js";
 import { deactivateUserUseCase } from "../usecases/deactivate-user.js";

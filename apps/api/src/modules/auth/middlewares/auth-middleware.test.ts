@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { OpenAPIHono } from "@hono/zod-openapi";
 
-import type { Executor } from "../database/client.js";
+import type { Executor } from "@/infrastructure/database/client.js";
 import { authenticateRequest, authorizeRoleRoutes } from "./auth-middleware.js";
-import type { State } from "./state.js";
+import type { State } from "@/shared/state.js";
 
 function appForRole(role: "manager" | "admin" | "super_admin") {
   const app = new OpenAPIHono<State>();

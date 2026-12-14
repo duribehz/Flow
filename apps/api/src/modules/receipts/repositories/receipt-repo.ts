@@ -4,7 +4,7 @@ import { Err, Ok, type Result } from "oxide.ts";
 
 import type { Executor } from "@/infrastructure/database/client.js";
 import { inTransactionResult } from "@/infrastructure/database/transaction.js";
-import { generateShortCode } from "@/infrastructure/short-code.js";
+import { generateShortCode } from "@/shared/short-code.js";
 import type { BranchViewer } from "../../branches/entities/branch.js";
 import { branches } from "../../branches/schema/branches.js";
 import { InventoryDayClosedError } from "../../inventory/entities/inventory-day.js";

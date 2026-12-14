@@ -1,6 +1,6 @@
 import { z } from "@hono/zod-openapi";
 
-import { storedQuantitySchema } from "@/infrastructure/http/contracts.js";
+import { storedQuantitySchema } from "@/shared/contracts.js";
 import { SHIPMENT_STATUSES, type ShipmentDetail } from "../entities/shipment.js";
 
 export const ShipmentItemResponse = z

@@ -3,9 +3,9 @@ import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { createSelectSchema } from "drizzle-zod";
 
 import type { Executor } from "@/infrastructure/database/client.js";
-import { errorSchema } from "@/infrastructure/http/contracts.js";
-import { errorResponse } from "@/infrastructure/http/error-response.js";
-import type { State } from "@/infrastructure/http/state.js";
+import { errorSchema } from "@/shared/contracts.js";
+import { errorResponse } from "@/shared/errors.js";
+import type { State } from "@/shared/state.js";
 import { DrizzleSupplierRepo } from "../repositories/supplier-repo.js";
 import { suppliers } from "../schema/suppliers.js";
 import { CreateSupplierRequest, createSupplierUseCase } from "../usecases/create-supplier.js";

@@ -1,7 +1,7 @@
 import { z } from "@hono/zod-openapi";
 import { Err, type Result } from "oxide.ts";
 
-import { moneyCentsSchema } from "@/infrastructure/http/contracts.js";
+import { moneyCentsSchema } from "@/shared/contracts.js";
 import { extraUnitsSchema, supplierIdsSchema } from "./create-supply.js";
 import { updateSupply, type SupplyRuleError } from "../entities/supply.js";
 import type { SupplyDetail, SupplyRepo } from "../interfaces/supply-repo.js";

@@ -1,6 +1,6 @@
 import { z } from "@hono/zod-openapi";
 
-import { moneyCentsSchema, storedQuantitySchema } from "@/infrastructure/http/contracts.js";
+import { moneyCentsSchema, storedQuantitySchema } from "@/shared/contracts.js";
 import type { SupplyDetail } from "../interfaces/supply-repo.js";
 
 export const SupplyResponse = z

@@ -1,6 +1,6 @@
 import { z } from "@hono/zod-openapi";
 
-import { moneyCentsSchema, storedQuantitySchema } from "@/infrastructure/http/contracts.js";
+import { moneyCentsSchema, storedQuantitySchema } from "@/shared/contracts.js";
 import {
   REPLENISHMENT_STATUSES,
   type DraftReplenishment,

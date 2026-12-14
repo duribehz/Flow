@@ -1,7 +1,7 @@
 import { z } from "@hono/zod-openapi";
 import type { Result } from "oxide.ts";
 
-import { storedQuantitySchema } from "@/infrastructure/http/contracts.js";
+import { storedQuantitySchema } from "@/shared/contracts.js";
 import type { BranchViewer } from "../../branches/entities/branch.js";
 import type { Transfer } from "../entities/transfer.js";
 import type { SendError, TransferRepo } from "../interfaces/transfer-repo.js";

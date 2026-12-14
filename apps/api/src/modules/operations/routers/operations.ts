@@ -1,8 +1,8 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 
-import { errorSchema } from "@/infrastructure/http/contracts.js";
-import { errorResponse } from "@/infrastructure/http/error-response.js";
-import type { State } from "@/infrastructure/http/state.js";
+import { errorSchema } from "@/shared/contracts.js";
+import { errorResponse } from "@/shared/errors.js";
+import type { State } from "@/shared/state.js";
 import type { OperationalRecordKind } from "../entities/operational-record.js";
 import { DrizzleOperationsRepo } from "../repositories/operations-repo.js";
 import { deleteOperationalRecordUseCase } from "../usecases/delete-operational-record.js";

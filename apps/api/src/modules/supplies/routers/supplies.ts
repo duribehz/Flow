@@ -1,10 +1,10 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 
 import type { Executor } from "@/infrastructure/database/client.js";
-import { errorSchema } from "@/infrastructure/http/contracts.js";
-import { errorResponse } from "@/infrastructure/http/error-response.js";
-import { generateShortCode } from "@/infrastructure/short-code.js";
-import type { State } from "@/infrastructure/http/state.js";
+import { errorSchema } from "@/shared/contracts.js";
+import { errorResponse } from "@/shared/errors.js";
+import { generateShortCode } from "@/shared/short-code.js";
+import type { State } from "@/shared/state.js";
 import { CreateSupplyRequest } from "../usecases/create-supply.js";
 import { ReplaceSupplySuppliersRequest } from "../usecases/replace-supply-suppliers.js";
 import { SupplyResponse, toSupplyResponse } from "../usecases/supply-response.js";

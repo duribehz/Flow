@@ -1,10 +1,10 @@
 import type { MiddlewareHandler } from "hono";
 
-import { hashSessionToken } from "@/infrastructure/session-token.js";
+import { hashSessionToken } from "@/modules/auth/entities/session-token.js";
 import { SESSION_LIFETIME_MS } from "@/modules/auth/entities/session.js";
 import { DrizzleAuthRepo } from "@/modules/auth/repositories/auth-repo.js";
 import { authenticateSessionUseCase } from "@/modules/auth/usecases/authenticate-session.js";
-import type { State } from "./state.js";
+import type { State } from "@/shared/state.js";
 
 const SESSION_COOKIE_MAX_AGE_SECONDS = SESSION_LIFETIME_MS / 1000;
 

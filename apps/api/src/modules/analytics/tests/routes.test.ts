@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, mock, test } from "bun:test";
 import { OpenAPIHono } from "@hono/zod-openapi";
 
 import type { Executor } from "@/infrastructure/database/client.js";
-import type { State } from "@/infrastructure/http/state.js";
+import type { State } from "@/shared/state.js";
 import type { AnalyticsRange, SpendingTotals } from "../entities/summary.js";
 import type { AnalyticsRepo } from "../interfaces/analytics-repo.js";
 

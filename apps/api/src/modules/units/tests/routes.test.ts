@@ -1,9 +1,9 @@
 import { describe, expect, mock, test } from "bun:test";
 import { OpenAPIHono } from "@hono/zod-openapi";
 
-import { errorHandler } from "@/infrastructure/http/error-handler.js";
-import { configureOpenApi } from "@/infrastructure/http/openapi.js";
-import type { State } from "@/infrastructure/http/state.js";
+import { errorHandler } from "@/shared/error-handler.js";
+import { configureOpenApi } from "@/shared/openapi.js";
+import type { State } from "@/shared/state.js";
 import type { NewUnit, Unit } from "../entities/unit.js";
 import type { UnitRepo } from "../interfaces/unit-repo.js";
 

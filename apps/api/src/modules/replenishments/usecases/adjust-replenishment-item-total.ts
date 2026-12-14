@@ -1,7 +1,7 @@
 import { z } from "@hono/zod-openapi";
 import type { Result } from "oxide.ts";
 
-import { moneyCentsSchema } from "@/infrastructure/http/contracts.js";
+import { moneyCentsSchema } from "@/shared/contracts.js";
 import type { ReplenishmentDetail } from "../entities/replenishment.js";
 import type { AdjustItemTotalError, ReplenishmentRepo } from "../interfaces/replenishment-repo.js";
 

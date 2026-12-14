@@ -19,10 +19,10 @@ import { unitsRouter } from "./modules/units/routers/units.js";
 import { transfersRouter } from "./modules/transfers/routers/transfers.js";
 import { usagePurposesRouter } from "./modules/usage-purposes/routers/usage-purposes.js";
 import { usersRouter } from "./modules/users/routers/users.js";
-import { errorHandler } from "./infrastructure/http/error-handler.js";
-import { authenticateRequest, authorizeRoleRoutes } from "./infrastructure/http/auth-middleware.js";
-import { configureOpenApi } from "./infrastructure/http/openapi.js";
-import type { State } from "./infrastructure/http/state.js";
+import { errorHandler } from "./shared/error-handler.js";
+import { authenticateRequest, authorizeRoleRoutes } from "./modules/auth/middlewares/auth-middleware.js";
+import { configureOpenApi } from "./shared/openapi.js";
+import type { State } from "./shared/state.js";
 import { DB } from "./infrastructure/database/client.js";
 
 export const app = new OpenAPIHono<State>();

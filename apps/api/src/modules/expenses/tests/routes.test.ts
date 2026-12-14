@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, mock, test } from "bun:test";
 import { OpenAPIHono } from "@hono/zod-openapi";
 
-import { errorHandler } from "@/infrastructure/http/error-handler.js";
+import { errorHandler } from "@/shared/error-handler.js";
 import type { Executor } from "@/infrastructure/database/client.js";
-import type { State } from "@/infrastructure/http/state.js";
+import type { State } from "@/shared/state.js";
 import type { ExpenseChanges, ExpenseDetail, NewExpense } from "../entities/expense.js";
 import type { ExpenseRepo } from "../interfaces/expense-repo.js";
 
