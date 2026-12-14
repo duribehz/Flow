@@ -17,7 +17,7 @@ The API container applies pending migrations before starting the server.
 Run the initial Super admin bootstrap once from the API service environment after migrations, setting `INITIAL_SUPER_ADMIN_USERNAME` and `INITIAL_SUPER_ADMIN_PASSWORD` and running:
 
 ```sh
-bun src/shared/infrastructure/database/bootstrap-super-admin.ts
+bun src/infrastructure/database/bootstrap-super-admin.ts
 ```
 
 ## Web variables

@@ -16,4 +16,4 @@ COPY --from=build /workspace/package.json ./package.json
 WORKDIR /workspace/apps/api
 ENV NODE_ENV=production
 EXPOSE 3000
-CMD ["sh", "-c", "bun src/shared/infrastructure/database/migrate.ts && bun dist/index.js"]
+CMD ["sh", "-c", "bun src/infrastructure/database/migrate.ts && bun dist/index.js"]
