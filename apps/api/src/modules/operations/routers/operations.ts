@@ -20,7 +20,6 @@ const deletedRecordsSchema = z
     days: z.number().int(),
     counts: z.number().int(),
     requests: z.number().int(),
-    shipments: z.number().int(),
     receipts: z.number().int(),
     incidents: z.number().int(),
     transfers: z.number().int(),
@@ -49,7 +48,7 @@ const deletions: Array<{
     param: "replenishmentId",
     operationId: "deleteReplenishmentsReplenishmentId",
     tag: "Replenishments",
-    summary: "Delete an order with its shipments, receipts and incidents",
+    summary: "Delete an order with its receipts and incidents",
   },
   {
     kind: "receipt",

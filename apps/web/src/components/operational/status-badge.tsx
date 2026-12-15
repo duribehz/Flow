@@ -7,10 +7,8 @@ const labels: Record<string, string> = {
   submitted: "Enviado",
   reviewed: "Revisado",
   rejected: "Rechazado",
-  fulfilled: "Completado",
+  fulfilled: "Entregado",
   cancelled: "Cancelado",
-  dispatched: "En recepción",
-  delivered: "Entregado",
   pending: "Pendiente",
   accepted: "Aceptada",
   in_progress: "En recepción",
@@ -32,7 +30,6 @@ const tones: Record<string, string> = {
   open: GREEN,
   submitted: AMBER,
   in_progress: VIOLET,
-  dispatched: VIOLET,
   investigating: AMBER,
   rejected: RED,
   cancelled: RED,
@@ -40,7 +37,6 @@ const tones: Record<string, string> = {
   completed: GREEN,
   accepted: GREEN,
   fulfilled: GREEN,
-  delivered: GREEN,
   resolved: GREEN,
 };
 

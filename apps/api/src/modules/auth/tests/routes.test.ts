@@ -19,18 +19,16 @@ const user: UserProfile = {
   active: true,
   createdAt: now,
 };
-// An old user whose password is still stored as plain text: signing in replaces it.
 const credentials: Credentials = {
   userId: user.id,
   role: user.role,
   active: true,
-  passwordHash: "long-password-123",
+  passwordHash: await Bun.password.hash("long-password-123", { algorithm: "argon2id" }),
 };
 
 // Only the Drizzle repo is replaced: the routes run the real use cases.
 const authRepo = {
   findCredentials: mock(async (_userName: string): Promise<Credentials | undefined> => credentials),
-  setPasswordHash: mock(async (_userId: string, _passwordHash: string) => {}),
   createSession: mock(async (_session: NewSession) => {}),
   findLiveSession: mock(async () => undefined),
   touchSession: mock(async () => {}),
@@ -99,14 +97,6 @@ describe("authentication routes", () => {
         userAgent: "test-agent",
       }),
     );
-  });
-
-  test("replaces a plain-text password with a hash on login", async () => {
-    await login({ userName: "dario", password: "long-password-123" });
-
-    const [userId, passwordHash] = authRepo.setPasswordHash.mock.calls[0] ?? [];
-    expect(userId).toBe(user.id);
-    expect(passwordHash).toStartWith("$argon2id$");
   });
 
   test("refuses a wrong password", async () => {

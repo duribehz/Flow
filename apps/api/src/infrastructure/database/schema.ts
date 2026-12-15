@@ -5,7 +5,6 @@ export * from "../../modules/inventory/schema/inventory.js";
 export * from "../../modules/purchases/schema/purchases.js";
 export * from "../../modules/receipts/schema/receipts.js";
 export * from "../../modules/replenishments/schema/replenishments.js";
-export * from "../../modules/shipments/schema/shipments.js";
 export * from "../../modules/suppliers/schema/suppliers.js";
 export * from "../../modules/supplies/schema/supplies.js";
 export * from "../../modules/units/schema/units.js";

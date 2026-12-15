@@ -1,6 +1,10 @@
 import { useNavigate } from "@tanstack/react-router";
 
-import { deleteReceiptsReceiptId, useGetReceipts } from "@/api/generated/receipts/receipts";
+import {
+  deleteReceiptsReceiptId,
+  useGetReceipts,
+  useGetReceivableOrders,
+} from "@/api/generated/receipts/receipts";
 import { ApiError } from "@/api/http-client";
 import {
   DeleteColumnHead,
@@ -10,6 +14,7 @@ import {
 import { TableCard } from "@/components/operational/data-table";
 import { PageFrame, PageHeader } from "@/components/operational/page-header";
 import { StatusBadge } from "@/components/operational/status-badge";
+import { Card, CardContent } from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -20,12 +25,15 @@ import {
 } from "@/components/ui/table";
 import { formatDate, formatDateTime } from "@/lib/operational-format";
 import { EmptyState, ErrorState, LoadingState } from "./logistics-ui";
+import { StartReceiptButton } from "./start-receipt-button";
 
 export function ReceiptsPage() {
   const navigate = useNavigate();
   const query = useGetReceipts<ApiError>();
   const canDelete = useCanDeleteOperations();
   const receipts = query.data?.status === 200 ? query.data.data.data : [];
+  const receivableQuery = useGetReceivableOrders<ApiError>();
+  const receivable = receivableQuery.data?.status === 200 ? receivableQuery.data.data.data : [];
 
   return (
     <PageFrame>
@@ -33,6 +41,31 @@ export function ReceiptsPage() {
         title="Recepciones"
         description="Registra la revisión física de los pedidos enviados y sus incidencias."
       />
+      {receivable.length > 0 && (
+        <section aria-label="Pedidos por recibir" className="space-y-3">
+          <h2 className="text-base font-semibold">Por recibir</h2>
+          <div className="grid gap-3">
+            {receivable.map((order) => (
+              <Card key={order.id}>
+                <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <p className="font-semibold">
+                      Pedido {order.requestNumber} · {order.branch.name}
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      Enviado {formatDateTime(order.submittedAt)} por {order.requestedBy.userName}
+                    </p>
+                  </div>
+                  <StartReceiptButton
+                    replenishmentId={order.id}
+                    onStarted={() => Promise.all([query.mutate(), receivableQuery.mutate()])}
+                  />
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </section>
+      )}
       {query.isLoading && <LoadingState label="Cargando recepciones…" />}
       {!query.isLoading && query.error && (
         <ErrorState error={query.error} onRetry={() => void query.mutate()} />
@@ -40,7 +73,7 @@ export function ReceiptsPage() {
       {!query.isLoading && !query.error && receipts.length === 0 && (
         <EmptyState
           title="Aún no hay recepciones"
-          description="Las recepciones aparecerán aquí al enviar un pedido."
+          description="Inicia la recepción de un pedido enviado cuando llegue a la sucursal."
         />
       )}
       {!query.isLoading && !query.error && receipts.length > 0 && (
@@ -86,7 +119,7 @@ export function ReceiptsPage() {
                       description="Se borrarán la recepción, sus incidencias y la entrada de inventario que registró."
                       onDelete={async () => {
                         await deleteReceiptsReceiptId(receipt.id);
-                        await query.mutate();
+                        await Promise.all([query.mutate(), receivableQuery.mutate()]);
                       }}
                     />
                   )}

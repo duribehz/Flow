@@ -10,7 +10,6 @@ export interface DeletedOperationalRecords {
   days: number;
   counts: number;
   requests: number;
-  shipments: number;
   receipts: number;
   incidents: number;
   transfers: number;

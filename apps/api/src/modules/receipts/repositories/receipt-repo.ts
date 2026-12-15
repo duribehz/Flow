@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { Err, Ok, type Result } from "oxide.ts";
 
@@ -13,7 +13,6 @@ import {
   replenishmentRequestItems,
   replenishmentRequests,
 } from "../../replenishments/schema/replenishments.js";
-import { shipmentItems, shipments } from "../../shipments/schema/shipments.js";
 import { quantityInBase } from "../../supplies/entities/entry-unit.js";
 import { entryUnitOf } from "../../supplies/repositories/supply-repo.js";
 import { supplies } from "../../supplies/schema/supplies.js";
@@ -36,8 +35,9 @@ import {
   ReceiptItemNotFoundError,
   ReceiptNotFoundError,
   receivedAmount,
-  ShipmentNotFoundError,
+  ReplenishmentNotFoundError,
   type ReceiptDetail,
+  type ReceivableOrder,
 } from "../entities/receipt.js";
 import type {
   ChangeReceiptError,
@@ -82,29 +82,56 @@ export class DrizzleReceiptRepo implements ReceiptRepo {
     return findReceipt(this.conn, id);
   }
 
-  createFromShipment(
-    shipmentId: string,
+  findReceivable(filters: { branchId?: string }): Promise<ReceivableOrder[]> {
+    return this.conn
+      .select({
+        id: replenishmentRequests.id,
+        requestNumber: replenishmentRequests.requestNumber,
+        branch: { id: branches.id, name: branches.name },
+        requestedBy: { id: users.id, userName: users.userName },
+        submittedAt: replenishmentRequests.submittedAt,
+      })
+      .from(replenishmentRequests)
+      .innerJoin(branches, eq(replenishmentRequests.branchId, branches.id))
+      .innerJoin(users, eq(replenishmentRequests.requestedBy, users.id))
+      .leftJoin(receipts, eq(receipts.replenishmentRequestId, replenishmentRequests.id))
+      .where(
+        and(
+          eq(replenishmentRequests.status, "submitted"),
+          isNull(receipts.id),
+          filters.branchId ? eq(replenishmentRequests.branchId, filters.branchId) : undefined,
+        ),
+      )
+      .orderBy(asc(replenishmentRequests.submittedAt), asc(replenishmentRequests.createdAt));
+  }
+
+  createFromRequest(
+    requestId: string,
     actorId: string,
     receipt: NewReceipt,
     viewer?: BranchViewer,
   ): Promise<Result<ReceiptDetail, CreateReceiptError>> {
     return inTransactionResult<ReceiptDetail, CreateReceiptError>(this.conn, async (tx) => {
-      const [shipment] = await tx
-        .select({ id: shipments.id, branchId: shipments.branchId, status: shipments.status })
-        .from(shipments)
-        .where(eq(shipments.id, shipmentId))
+      const [request] = await tx
+        .select({
+          id: replenishmentRequests.id,
+          branchId: replenishmentRequests.branchId,
+          status: replenishmentRequests.status,
+        })
+        .from(replenishmentRequests)
+        .where(eq(replenishmentRequests.id, requestId))
         .for("update");
-      if (!shipment) return Err(new ShipmentNotFoundError());
-      const receivable = checkReceivable(shipment, viewer);
+      if (!request) return Err(new ReplenishmentNotFoundError());
+      const receivable = checkReceivable(request, viewer);
       if (receivable.isErr()) return receivable;
 
       const [existing] = await tx
         .select({ id: receipts.id })
         .from(receipts)
-        .where(eq(receipts.shipmentId, shipmentId));
+        .where(eq(receipts.replenishmentRequestId, requestId));
       if (existing) return Err(new ReceiptAlreadyExistsError());
 
-      const day = await openDay(tx, shipment.branchId, receipt.businessDate, actorId);
+      const day = await openDay(tx, request.branchId, receipt.businessDate, actorId);
       if (!day)
         return Err(new InventoryDayClosedError("Receipt date belongs to a closed inventory day"));
 
@@ -112,42 +139,38 @@ export class DrizzleReceiptRepo implements ReceiptRepo {
         .insert(receipts)
         .values({
           receiptNumber: generateShortCode(),
-          shipmentId,
+          replenishmentRequestId: requestId,
           inventoryDayId: day.id,
-          branchId: shipment.branchId,
+          branchId: request.branchId,
           status: "in_progress",
           receivedBy: actorId,
           startedAt: new Date(),
           notes: receipt.notes ?? null,
         })
-        .onConflictDoNothing({ target: receipts.shipmentId })
+        .onConflictDoNothing({ target: receipts.replenishmentRequestId })
         .returning();
       if (!created) return Err(new ReceiptAlreadyExistsError());
 
-      const sentItems = await tx
+      const orderedItems = await tx
         .select({
-          id: shipmentItems.id,
-          supplyId: shipmentItems.supplyId,
-          shippedQuantity: shipmentItems.shippedQuantity,
+          id: replenishmentRequestItems.id,
+          supplyId: replenishmentRequestItems.supplyId,
+          requestedQuantity: replenishmentRequestItems.requestedQuantity,
           entryUnitId: replenishmentRequestItems.entryUnitId,
           entryUnitBaseQuantity: replenishmentRequestItems.entryUnitBaseQuantity,
           unitPriceAtReceipt: replenishmentRequestItems.unitCost,
         })
-        .from(shipmentItems)
-        .innerJoin(
-          replenishmentRequestItems,
-          eq(shipmentItems.replenishmentRequestItemId, replenishmentRequestItems.id),
-        )
-        .where(eq(shipmentItems.shipmentId, shipmentId));
+        .from(replenishmentRequestItems)
+        .where(eq(replenishmentRequestItems.replenishmentRequestId, requestId));
       const rows = [];
-      for (const item of sentItems) {
+      for (const item of orderedItems) {
         const amount = receivedAmount(0, item.unitPriceAtReceipt);
         if (amount.isErr()) return amount;
         rows.push({
           receiptId: created.id,
-          shipmentItemId: item.id,
+          replenishmentRequestItemId: item.id,
           supplyId: item.supplyId,
-          expectedQuantity: item.shippedQuantity,
+          expectedQuantity: item.requestedQuantity,
           receivedQuantity: 0,
           // Receive in the unit the order was placed in, by default.
           entryUnitId: item.entryUnitId,
@@ -227,10 +250,9 @@ export class DrizzleReceiptRepo implements ReceiptRepo {
           receivedQuantity: receiptItems.receivedQuantity,
           condition: receiptItems.condition,
           checkedAt: receiptItems.checkedAt,
-          requestItemId: shipmentItems.replenishmentRequestItemId,
+          requestItemId: receiptItems.replenishmentRequestItemId,
         })
         .from(receiptItems)
-        .innerJoin(shipmentItems, eq(receiptItems.shipmentItemId, shipmentItems.id))
         .where(eq(receiptItems.receiptId, id));
       const completable = checkCompletable(day?.status, items);
       if (completable.isErr()) return completable;
@@ -259,25 +281,10 @@ export class DrizzleReceiptRepo implements ReceiptRepo {
         }));
       if (stockRows.length > 0) await tx.insert(inventoryMovements).values(stockRows);
 
-      const [shipment] = await tx
-        .update(shipments)
-        .set({ status: "delivered", updatedAt: completedAt })
-        .where(and(eq(shipments.id, receipt.shipmentId), eq(shipments.status, "dispatched")))
-        .returning({ replenishmentRequestId: shipments.replenishmentRequestId });
-      const requestId =
-        shipment?.replenishmentRequestId ??
-        (
-          await tx
-            .select({ replenishmentRequestId: shipments.replenishmentRequestId })
-            .from(shipments)
-            .where(eq(shipments.id, receipt.shipmentId))
-        )[0]?.replenishmentRequestId;
-      if (requestId) {
-        await tx
-          .update(replenishmentRequests)
-          .set({ status: "fulfilled", updatedAt: completedAt })
-          .where(eq(replenishmentRequests.id, requestId));
-      }
+      await tx
+        .update(replenishmentRequests)
+        .set({ status: "fulfilled", updatedAt: completedAt })
+        .where(eq(replenishmentRequests.id, receipt.replenishmentRequestId));
       return Ok((await findReceipt(tx, id))!);
     });
   }
@@ -375,12 +382,15 @@ async function lockInProgress(
   tx: Executor,
   id: string,
 ): Promise<
-  Result<{ inventoryDayId: string; shipmentId: string; branchId: string }, ChangeReceiptError>
+  Result<
+    { inventoryDayId: string; replenishmentRequestId: string; branchId: string },
+    ChangeReceiptError
+  >
 > {
   const [receipt] = await tx
     .select({
       inventoryDayId: receipts.inventoryDayId,
-      shipmentId: receipts.shipmentId,
+      replenishmentRequestId: receipts.replenishmentRequestId,
       branchId: receipts.branchId,
       status: receipts.status,
     })
@@ -426,7 +436,7 @@ async function findReceipt(conn: Executor, id: string): Promise<ReceiptDetail | 
     .select({
       id: receipts.id,
       receiptNumber: receipts.receiptNumber,
-      shipmentId: receipts.shipmentId,
+      replenishmentRequestId: receipts.replenishmentRequestId,
       inventoryDayId: receipts.inventoryDayId,
       businessDate: inventoryDays.businessDate,
       branch: { id: branches.id, name: branches.name },
@@ -448,8 +458,7 @@ async function findReceipt(conn: Executor, id: string): Promise<ReceiptDetail | 
   const items = await conn
     .select({
       id: receiptItems.id,
-      shipmentItemId: receiptItems.shipmentItemId,
-      replenishmentRequestItemId: shipmentItems.replenishmentRequestItemId,
+      replenishmentRequestItemId: receiptItems.replenishmentRequestItemId,
       supply: { id: supplies.id, sku: supplies.sku, name: supplies.name },
       usagePurposeId: replenishmentRequestItems.usagePurposeId,
       usagePurposeName: usagePurposes.name,
@@ -466,10 +475,9 @@ async function findReceipt(conn: Executor, id: string): Promise<ReceiptDetail | 
       createdAt: receiptItems.createdAt,
     })
     .from(receiptItems)
-    .innerJoin(shipmentItems, eq(receiptItems.shipmentItemId, shipmentItems.id))
     .innerJoin(
       replenishmentRequestItems,
-      eq(shipmentItems.replenishmentRequestItemId, replenishmentRequestItems.id),
+      eq(receiptItems.replenishmentRequestItemId, replenishmentRequestItems.id),
     )
     .innerJoin(supplies, eq(receiptItems.supplyId, supplies.id))
     .innerJoin(usagePurposes, eq(replenishmentRequestItems.usagePurposeId, usagePurposes.id))

@@ -5,8 +5,8 @@
  * Inventory and replenishment management API
  * OpenAPI spec version: 1.0.0
  */
+import type { ReceivableOrder } from "./receivableOrder";
 
-export type ShipmentBranch = {
-  id: string;
-  name: string;
+export type GetReceivableOrders200 = {
+  data: ReceivableOrder[];
 };

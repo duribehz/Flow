@@ -22,10 +22,6 @@ export class DrizzleAuthRepo implements AuthRepo {
     return credentials;
   }
 
-  async setPasswordHash(userId: string, passwordHash: string) {
-    await this.conn.update(users).set({ passwordHash }).where(eq(users.id, userId));
-  }
-
   async createSession(session: NewSession) {
     await this.conn.insert(authSessions).values({
       userId: session.userId,

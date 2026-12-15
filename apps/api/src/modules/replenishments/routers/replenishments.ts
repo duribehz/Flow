@@ -27,10 +27,7 @@ import {
   toReplenishmentResponse,
   toSubmittedReplenishmentResponse,
 } from "../usecases/replenishment-response.js";
-import {
-  SubmitReplenishmentRequest,
-  submitReplenishmentUseCase,
-} from "../usecases/submit-replenishment.js";
+import { submitReplenishmentUseCase } from "../usecases/submit-replenishment.js";
 import {
   UpdateReplenishmentItemRequest,
   updateReplenishmentItemUseCase,
@@ -327,14 +324,8 @@ replenishmentsRouter.openapi(
     path: "/{replenishmentId}/submit",
     operationId: "postReplenishmentsReplenishmentIdSubmit",
     tags: ["Replenishments"],
-    summary: "Submit a replenishment request and start its receipt",
-    request: {
-      params: ReplenishmentIdParams,
-      body: {
-        required: true,
-        content: { "application/json": { schema: SubmitReplenishmentRequest } },
-      },
-    },
+    summary: "Submit a replenishment request",
+    request: { params: ReplenishmentIdParams },
     responses: {
       200: { description: "Replenishment submitted", content: detailBody },
       400: mutationErrors[400],
@@ -345,8 +336,6 @@ replenishmentsRouter.openapi(
   async (context) => {
     const result = await submitReplenishmentUseCase(
       context.req.valid("param").replenishmentId,
-      context.get("userId"),
-      context.req.valid("json"),
       replenishmentDeps(context.get("db")),
     );
     if (result.isErr()) {

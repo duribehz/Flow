@@ -17,7 +17,6 @@ export type OperationalSeeds = {
   dayIds?: string[];
   countIds?: string[];
   requestIds?: string[];
-  shipmentIds?: string[];
   receiptIds?: string[];
   incidentIds?: string[];
   transferIds?: string[];
@@ -30,7 +29,6 @@ export type DeletedOperationalRecords = {
   days: number;
   counts: number;
   requests: number;
-  shipments: number;
   receipts: number;
   incidents: number;
   transfers: number;

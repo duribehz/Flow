@@ -18,4 +18,5 @@ export interface SubmittedReplenishment {
   /** @nullable */
   submittedAt: string | null;
   createdAt: string;
+  updatedAt: string;
 }

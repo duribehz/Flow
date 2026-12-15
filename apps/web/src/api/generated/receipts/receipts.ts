@@ -18,10 +18,12 @@ import type {
   GetReceipts200,
   GetReceiptsParams,
   GetReceiptsReceiptId200,
+  GetReceivableOrders200,
+  GetReceivableOrdersParams,
   PatchReceiptsReceiptId200,
   PatchReceiptsReceiptIdItemsItemId200,
   PostReceiptsReceiptIdComplete200,
-  PostShipmentsShipmentIdReceipts201,
+  PostReplenishmentsReplenishmentIdReceipts201,
   UpdateReceiptItem,
   UpdateReceiptNotes,
 } from "../models";
@@ -107,54 +109,144 @@ export const useGetReceipts = <TError = ApiError>(
     ...query,
   };
 };
-export type postShipmentsShipmentIdReceiptsResponse201 = {
-  data: PostShipmentsShipmentIdReceipts201;
-  status: 201;
+export type getReceivableOrdersResponse200 = {
+  data: GetReceivableOrders200;
+  status: 200;
 };
 
-export type postShipmentsShipmentIdReceiptsResponse400 = {
+export type getReceivableOrdersResponse400 = {
   data: ApiError;
   status: 400;
 };
 
-export type postShipmentsShipmentIdReceiptsResponse404 = {
+export type getReceivableOrdersResponseSuccess = getReceivableOrdersResponse200 & {
+  headers: Headers;
+};
+export type getReceivableOrdersResponseError = getReceivableOrdersResponse400 & {
+  headers: Headers;
+};
+
+export type getReceivableOrdersResponse =
+  | getReceivableOrdersResponseSuccess
+  | getReceivableOrdersResponseError;
+
+export const getGetReceivableOrdersUrl = (params?: GetReceivableOrdersParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/v1/receivable-orders?${stringifiedParams}`
+    : `/v1/receivable-orders`;
+};
+
+/**
+ * @summary List submitted orders waiting to be received
+ */
+export const getReceivableOrders = async (
+  params?: GetReceivableOrdersParams,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<getReceivableOrdersResponse> => {
+  return apiClient<getReceivableOrdersResponse>(getGetReceivableOrdersUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetReceivableOrdersKey = (params?: GetReceivableOrdersParams) =>
+  [`/v1/receivable-orders`, ...(params ? [params] : [])] as const;
+
+export type GetReceivableOrdersQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getReceivableOrders>>
+>;
+
+/**
+ * @summary List submitted orders waiting to be received
+ */
+export const useGetReceivableOrders = <TError = ApiError>(
+  params?: GetReceivableOrdersParams,
+  options?: {
+    swr?: SWRConfiguration<Awaited<ReturnType<typeof getReceivableOrders>>, TError> & {
+      swrKey?: Key;
+      enabled?: boolean;
+    };
+    request?: SecondParameter<typeof apiClient>;
+  },
+) => {
+  const { swr: swrOptions, request: requestOptions } = options ?? {};
+
+  const isEnabled = swrOptions?.enabled !== false;
+  const swrKey =
+    swrOptions?.swrKey ?? (() => (isEnabled ? getGetReceivableOrdersKey(params) : null));
+  const swrFn = () => getReceivableOrders(params, requestOptions);
+
+  const query = useSwr<Awaited<ReturnType<typeof swrFn>>, TError>(swrKey, swrFn, swrOptions);
+
+  return {
+    swrKey,
+    ...query,
+  };
+};
+export type postReplenishmentsReplenishmentIdReceiptsResponse201 = {
+  data: PostReplenishmentsReplenishmentIdReceipts201;
+  status: 201;
+};
+
+export type postReplenishmentsReplenishmentIdReceiptsResponse400 = {
+  data: ApiError;
+  status: 400;
+};
+
+export type postReplenishmentsReplenishmentIdReceiptsResponse403 = {
+  data: ApiError;
+  status: 403;
+};
+
+export type postReplenishmentsReplenishmentIdReceiptsResponse404 = {
   data: ApiError;
   status: 404;
 };
 
-export type postShipmentsShipmentIdReceiptsResponse409 = {
+export type postReplenishmentsReplenishmentIdReceiptsResponse409 = {
   data: ApiError;
   status: 409;
 };
 
-export type postShipmentsShipmentIdReceiptsResponseSuccess =
-  postShipmentsShipmentIdReceiptsResponse201 & {
+export type postReplenishmentsReplenishmentIdReceiptsResponseSuccess =
+  postReplenishmentsReplenishmentIdReceiptsResponse201 & {
     headers: Headers;
   };
-export type postShipmentsShipmentIdReceiptsResponseError = (
-  | postShipmentsShipmentIdReceiptsResponse400
-  | postShipmentsShipmentIdReceiptsResponse404
-  | postShipmentsShipmentIdReceiptsResponse409
+export type postReplenishmentsReplenishmentIdReceiptsResponseError = (
+  | postReplenishmentsReplenishmentIdReceiptsResponse400
+  | postReplenishmentsReplenishmentIdReceiptsResponse403
+  | postReplenishmentsReplenishmentIdReceiptsResponse404
+  | postReplenishmentsReplenishmentIdReceiptsResponse409
 ) & {
   headers: Headers;
 };
 
-export type postShipmentsShipmentIdReceiptsResponse =
-  | postShipmentsShipmentIdReceiptsResponseSuccess
-  | postShipmentsShipmentIdReceiptsResponseError;
+export type postReplenishmentsReplenishmentIdReceiptsResponse =
+  | postReplenishmentsReplenishmentIdReceiptsResponseSuccess
+  | postReplenishmentsReplenishmentIdReceiptsResponseError;
 
-export const getPostShipmentsShipmentIdReceiptsUrl = (shipmentId: string) => {
-  return `/v1/shipments/${shipmentId}/receipts`;
+export const getPostReplenishmentsReplenishmentIdReceiptsUrl = (replenishmentId: string) => {
+  return `/v1/replenishments/${replenishmentId}/receipts`;
 };
 
 /**
- * @summary Start receiving a dispatched shipment
+ * @summary Start receiving a submitted order
  */
-export const postShipmentsShipmentIdReceipts = async (
-  shipmentId: string,
+export const postReplenishmentsReplenishmentIdReceipts = async (
+  replenishmentId: string,
   createReceipt: CreateReceipt,
   options?: Parameters<typeof apiClient>[1],
-): Promise<postShipmentsShipmentIdReceiptsResponse> => {
+): Promise<postReplenishmentsReplenishmentIdReceiptsResponse> => {
   const getHeaders = (
     h?: NonNullable<RequestInit["headers"]>,
   ): Record<string, string | readonly string[]> => {
@@ -174,8 +266,8 @@ export const postShipmentsShipmentIdReceipts = async (
     }
     return headers;
   };
-  return apiClient<postShipmentsShipmentIdReceiptsResponse>(
-    getPostShipmentsShipmentIdReceiptsUrl(shipmentId),
+  return apiClient<postReplenishmentsReplenishmentIdReceiptsResponse>(
+    getPostReplenishmentsReplenishmentIdReceiptsUrl(replenishmentId),
     {
       ...options,
       method: "POST",
@@ -185,41 +277,45 @@ export const postShipmentsShipmentIdReceipts = async (
   );
 };
 
-export const getPostShipmentsShipmentIdReceiptsMutationFetcher = (
-  shipmentId: string,
+export const getPostReplenishmentsReplenishmentIdReceiptsMutationFetcher = (
+  replenishmentId: string,
   options?: SecondParameter<typeof apiClient>,
 ) => {
   return (_: Key, { arg }: { arg: CreateReceipt }) => {
-    return postShipmentsShipmentIdReceipts(shipmentId, arg, options);
+    return postReplenishmentsReplenishmentIdReceipts(replenishmentId, arg, options);
   };
 };
-export const getPostShipmentsShipmentIdReceiptsMutationKey = (shipmentId: string) =>
-  [`/v1/shipments/${shipmentId}/receipts`] as const;
+export const getPostReplenishmentsReplenishmentIdReceiptsMutationKey = (replenishmentId: string) =>
+  [`/v1/replenishments/${replenishmentId}/receipts`] as const;
 
-export type PostShipmentsShipmentIdReceiptsMutationResult = NonNullable<
-  Awaited<ReturnType<typeof postShipmentsShipmentIdReceipts>>
+export type PostReplenishmentsReplenishmentIdReceiptsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof postReplenishmentsReplenishmentIdReceipts>>
 >;
 
 /**
- * @summary Start receiving a dispatched shipment
+ * @summary Start receiving a submitted order
  */
-export const usePostShipmentsShipmentIdReceipts = <TError = ApiError>(
-  shipmentId: string,
+export const usePostReplenishmentsReplenishmentIdReceipts = <TError = ApiError>(
+  replenishmentId: string,
   options?: {
     swr?: SWRMutationConfiguration<
-      Awaited<ReturnType<typeof postShipmentsShipmentIdReceipts>>,
+      Awaited<ReturnType<typeof postReplenishmentsReplenishmentIdReceipts>>,
       TError,
       Key,
       CreateReceipt,
-      Awaited<ReturnType<typeof postShipmentsShipmentIdReceipts>>
+      Awaited<ReturnType<typeof postReplenishmentsReplenishmentIdReceipts>>
     > & { swrKey?: string };
     request?: SecondParameter<typeof apiClient>;
   },
 ) => {
   const { swr: swrOptions, request: requestOptions } = options ?? {};
 
-  const swrKey = swrOptions?.swrKey ?? getPostShipmentsShipmentIdReceiptsMutationKey(shipmentId);
-  const swrFn = getPostShipmentsShipmentIdReceiptsMutationFetcher(shipmentId, requestOptions);
+  const swrKey =
+    swrOptions?.swrKey ?? getPostReplenishmentsReplenishmentIdReceiptsMutationKey(replenishmentId);
+  const swrFn = getPostReplenishmentsReplenishmentIdReceiptsMutationFetcher(
+    replenishmentId,
+    requestOptions,
+  );
 
   const query = useSWRMutation(swrKey, swrFn, swrOptions);
 
@@ -238,6 +334,11 @@ export type getReceiptsReceiptIdResponse400 = {
   status: 400;
 };
 
+export type getReceiptsReceiptIdResponse403 = {
+  data: ApiError;
+  status: 403;
+};
+
 export type getReceiptsReceiptIdResponse404 = {
   data: ApiError;
   status: 404;
@@ -248,6 +349,7 @@ export type getReceiptsReceiptIdResponseSuccess = getReceiptsReceiptIdResponse20
 };
 export type getReceiptsReceiptIdResponseError = (
   | getReceiptsReceiptIdResponse400
+  | getReceiptsReceiptIdResponse403
   | getReceiptsReceiptIdResponse404
 ) & {
   headers: Headers;
@@ -318,6 +420,11 @@ export type patchReceiptsReceiptIdResponse400 = {
   status: 400;
 };
 
+export type patchReceiptsReceiptIdResponse403 = {
+  data: ApiError;
+  status: 403;
+};
+
 export type patchReceiptsReceiptIdResponse404 = {
   data: ApiError;
   status: 404;
@@ -333,6 +440,7 @@ export type patchReceiptsReceiptIdResponseSuccess = patchReceiptsReceiptIdRespon
 };
 export type patchReceiptsReceiptIdResponseError = (
   | patchReceiptsReceiptIdResponse400
+  | patchReceiptsReceiptIdResponse403
   | patchReceiptsReceiptIdResponse404
   | patchReceiptsReceiptIdResponse409
 ) & {
@@ -530,6 +638,11 @@ export type patchReceiptsReceiptIdItemsItemIdResponse400 = {
   status: 400;
 };
 
+export type patchReceiptsReceiptIdItemsItemIdResponse403 = {
+  data: ApiError;
+  status: 403;
+};
+
 export type patchReceiptsReceiptIdItemsItemIdResponse404 = {
   data: ApiError;
   status: 404;
@@ -546,6 +659,7 @@ export type patchReceiptsReceiptIdItemsItemIdResponseSuccess =
   };
 export type patchReceiptsReceiptIdItemsItemIdResponseError = (
   | patchReceiptsReceiptIdItemsItemIdResponse400
+  | patchReceiptsReceiptIdItemsItemIdResponse403
   | patchReceiptsReceiptIdItemsItemIdResponse404
   | patchReceiptsReceiptIdItemsItemIdResponse409
 ) & {
@@ -661,6 +775,11 @@ export type postReceiptsReceiptIdCompleteResponse400 = {
   status: 400;
 };
 
+export type postReceiptsReceiptIdCompleteResponse403 = {
+  data: ApiError;
+  status: 403;
+};
+
 export type postReceiptsReceiptIdCompleteResponse404 = {
   data: ApiError;
   status: 404;
@@ -677,6 +796,7 @@ export type postReceiptsReceiptIdCompleteResponseSuccess =
   };
 export type postReceiptsReceiptIdCompleteResponseError = (
   | postReceiptsReceiptIdCompleteResponse400
+  | postReceiptsReceiptIdCompleteResponse403
   | postReceiptsReceiptIdCompleteResponse404
   | postReceiptsReceiptIdCompleteResponse409
 ) & {

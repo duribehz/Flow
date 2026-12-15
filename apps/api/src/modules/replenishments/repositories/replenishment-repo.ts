@@ -1,14 +1,11 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { Err, Ok, type Result } from "oxide.ts";
 
 import type { Executor } from "@/infrastructure/database/client.js";
 import { inTransactionResult } from "@/infrastructure/database/transaction.js";
-import { generateShortCode } from "@/shared/short-code.js";
 import { branches } from "../../branches/schema/branches.js";
 import { categories } from "../../categories/schema/categories.js";
 import { inventoryCountItems } from "../../inventory/schema/inventory.js";
-import { DrizzleReceiptRepo } from "../../receipts/repositories/receipt-repo.js";
-import { shipmentItems, shipments } from "../../shipments/schema/shipments.js";
 import { suppliers } from "../../suppliers/schema/suppliers.js";
 import { quantityInBase } from "../../supplies/entities/entry-unit.js";
 import { entryUnitOf } from "../../supplies/repositories/supply-repo.js";
@@ -25,7 +22,6 @@ import {
   lineTotal,
   ReplenishmentItemNotFoundError,
   ReplenishmentNotFoundError,
-  ShipmentAlreadyExistsError,
   supplierFor,
   type ReplenishmentDetail,
 } from "../entities/replenishment.js";
@@ -51,15 +47,17 @@ export class DrizzleReplenishmentRepo implements ReplenishmentRepo {
         requestNumber: replenishmentRequests.requestNumber,
         branch: { id: branches.id, name: branches.name },
         requestedBy: { id: users.id, userName: users.userName },
+        status: replenishmentRequests.status,
         submittedAt: replenishmentRequests.submittedAt,
         createdAt: replenishmentRequests.createdAt,
+        updatedAt: replenishmentRequests.updatedAt,
       })
       .from(replenishmentRequests)
       .innerJoin(branches, eq(replenishmentRequests.branchId, branches.id))
       .innerJoin(users, eq(replenishmentRequests.requestedBy, users.id))
-      .where(eq(replenishmentRequests.status, "submitted"))
+      .where(inArray(replenishmentRequests.status, ["submitted", "fulfilled"]))
       .orderBy(asc(replenishmentRequests.submittedAt), asc(replenishmentRequests.createdAt));
-    return rows.map((row) => ({ ...row, status: "submitted" as const }));
+    return rows.map((row) => ({ ...row, status: row.status as "submitted" | "fulfilled" }));
   }
 
   async findDrafts() {
@@ -262,20 +260,12 @@ export class DrizzleReplenishmentRepo implements ReplenishmentRepo {
     });
   }
 
-  submit(
-    id: string,
-    actorId: string,
-    businessDate: string,
-  ): Promise<Result<ReplenishmentDetail, SubmitError>> {
+  submit(id: string): Promise<Result<ReplenishmentDetail, SubmitError>> {
     return inTransactionResult<ReplenishmentDetail, SubmitError>(this.conn, async (tx) => {
       const draft = await lockDraft(tx, id);
       if (draft.isErr()) return draft;
       const items = await tx
-        .select({
-          id: replenishmentRequestItems.id,
-          supplyId: replenishmentRequestItems.supplyId,
-          requestedQuantity: replenishmentRequestItems.requestedQuantity,
-        })
+        .select({ requestedQuantity: replenishmentRequestItems.requestedQuantity })
         .from(replenishmentRequestItems)
         .where(eq(replenishmentRequestItems.replenishmentRequestId, id));
       const submittable = checkSubmittable(items);
@@ -287,38 +277,6 @@ export class DrizzleReplenishmentRepo implements ReplenishmentRepo {
         .set({ status: "submitted", submittedAt, updatedAt: submittedAt })
         .where(eq(replenishmentRequests.id, id));
       const submitted = (await findReplenishment(tx, id))!;
-
-      // The warehouse ships everything that was asked for, straight away.
-      const [shipment] = await tx
-        .insert(shipments)
-        .values({
-          shipmentNumber: generateShortCode(),
-          branchId: draft.unwrap().branchId,
-          replenishmentRequestId: id,
-          status: "dispatched",
-          preparedBy: actorId,
-          dispatchedBy: actorId,
-          preparedAt: submittedAt,
-          dispatchedAt: submittedAt,
-        })
-        .onConflictDoNothing({ target: shipments.replenishmentRequestId })
-        .returning({ id: shipments.id });
-      if (!shipment) return Err(new ShipmentAlreadyExistsError());
-      await tx.insert(shipmentItems).values(
-        items.map((item) => ({
-          shipmentId: shipment.id,
-          supplyId: item.supplyId,
-          replenishmentRequestItemId: item.id,
-          plannedQuantity: item.requestedQuantity,
-          shippedQuantity: item.requestedQuantity,
-        })),
-      );
-
-      // And the branch starts receiving it on the day it was ordered for.
-      const receipt = await new DrizzleReceiptRepo(tx).createFromShipment(shipment.id, actorId, {
-        businessDate,
-      });
-      if (receipt.isErr()) return Err(receipt.unwrapErr() as SubmitError);
       return Ok(submitted);
     });
   }

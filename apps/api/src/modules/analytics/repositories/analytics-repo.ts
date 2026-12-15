@@ -6,7 +6,6 @@ import { expenses } from "../../expenses/schema/expenses.js";
 import { inventoryDays } from "../../inventory/schema/inventory.js";
 import { receiptItems, receipts } from "../../receipts/schema/receipts.js";
 import { replenishmentRequestItems } from "../../replenishments/schema/replenishments.js";
-import { shipmentItems } from "../../shipments/schema/shipments.js";
 import { usagePurposes } from "../../usage-purposes/schema/usage-purposes.js";
 import type { AnalyticsRange, SpendingTotals } from "../entities/summary.js";
 import type { AnalyticsRepo } from "../interfaces/analytics-repo.js";
@@ -80,10 +79,9 @@ export class DrizzleAnalyticsRepo implements AnalyticsRepo {
       .from(receiptItems)
       .innerJoin(receipts, eq(receiptItems.receiptId, receipts.id))
       .innerJoin(inventoryDays, eq(receipts.inventoryDayId, inventoryDays.id))
-      .innerJoin(shipmentItems, eq(receiptItems.shipmentItemId, shipmentItems.id))
       .leftJoin(
         replenishmentRequestItems,
-        eq(shipmentItems.replenishmentRequestItemId, replenishmentRequestItems.id),
+        eq(receiptItems.replenishmentRequestItemId, replenishmentRequestItems.id),
       )
       .leftJoin(usagePurposes, eq(replenishmentRequestItems.usagePurposeId, usagePurposes.id))
       .where(this.merchandiseWhere(query))

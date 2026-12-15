@@ -56,10 +56,11 @@ export type SubmittedReplenishment = {
   id: string;
   requestNumber: string;
   branch: Branch;
-  status: "submitted";
+  status: "submitted" | "fulfilled";
   requestedBy: Person;
   submittedAt: Date | null;
   createdAt: Date;
+  updatedAt: Date;
 };
 
 export type DraftReplenishment = {
@@ -147,14 +148,6 @@ export class ReplenishmentNotClosedError extends Error {
 export class InvalidReplenishmentAmountError extends Error {
   readonly code = "INVALID_REPLENISHMENT_AMOUNT";
   readonly kind = "invalid";
-}
-
-export class ShipmentAlreadyExistsError extends Error {
-  readonly code = "SHIPMENT_ALREADY_EXISTS";
-  readonly kind = "conflict";
-  constructor() {
-    super("A shipment already exists for this request");
-  }
 }
 
 export function checkDraft(request: { status: string }): Result<void, ReplenishmentNotDraftError> {

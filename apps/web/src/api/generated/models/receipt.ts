@@ -13,7 +13,7 @@ import type { ReceiptStatus } from "./receiptStatus";
 export interface Receipt {
   id: string;
   receiptNumber: string;
-  shipmentId: string;
+  replenishmentRequestId: string;
   inventoryDayId: string;
   businessDate: string;
   branch: ReceiptBranch;

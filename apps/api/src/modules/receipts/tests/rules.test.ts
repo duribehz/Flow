@@ -21,16 +21,16 @@ const open: IncidentState = {
 };
 
 describe("receipt rules", () => {
-  test("only dispatched shipments of the viewer's branch are received", () => {
-    const dispatched = { branchId, status: "dispatched" };
+  test("only submitted orders of the viewer's branch are received", () => {
+    const submitted = { branchId, status: "submitted" };
 
-    expect(checkReceivable(dispatched, undefined).isOk()).toBe(true);
-    expect(checkReceivable(dispatched, { role: "manager", branchId }).isOk()).toBe(true);
+    expect(checkReceivable(submitted, undefined).isOk()).toBe(true);
+    expect(checkReceivable(submitted, { role: "manager", branchId }).isOk()).toBe(true);
     expect(
-      checkReceivable(dispatched, { role: "manager", branchId: otherBranchId }).unwrapErr().code,
+      checkReceivable(submitted, { role: "manager", branchId: otherBranchId }).unwrapErr().code,
     ).toBe("BRANCH_ACCESS_DENIED");
-    expect(checkReceivable({ branchId, status: "delivered" }, undefined).unwrapErr().code).toBe(
-      "SHIPMENT_NOT_DISPATCHED",
+    expect(checkReceivable({ branchId, status: "fulfilled" }, undefined).unwrapErr().code).toBe(
+      "REPLENISHMENT_NOT_SUBMITTED",
     );
   });
 

@@ -65,10 +65,11 @@ export const SubmittedReplenishmentResponse = z
     id: z.uuid(),
     requestNumber: z.string(),
     branch: Branch,
-    status: z.literal("submitted"),
+    status: z.enum(["submitted", "fulfilled"]),
     requestedBy: Person,
     submittedAt: z.iso.datetime().nullable(),
     createdAt: z.iso.datetime(),
+    updatedAt: z.iso.datetime(),
   })
   .openapi("SubmittedReplenishment");
 
@@ -104,6 +105,7 @@ export function toSubmittedReplenishmentResponse(request: SubmittedReplenishment
     ...request,
     submittedAt: request.submittedAt?.toISOString() ?? null,
     createdAt: request.createdAt.toISOString(),
+    updatedAt: request.updatedAt.toISOString(),
   };
 }
 

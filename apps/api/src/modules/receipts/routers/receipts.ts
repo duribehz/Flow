@@ -10,6 +10,12 @@ import { DrizzleReceiptRepo } from "../repositories/receipt-repo.js";
 import { completeReceiptUseCase } from "../usecases/complete-receipt.js";
 import { CreateReceiptRequest, createReceiptUseCase } from "../usecases/create-receipt.js";
 import { getReceiptUseCase } from "../usecases/get-receipt.js";
+import {
+  ListReceivableOrdersQuery,
+  listReceivableOrdersUseCase,
+  ReceivableOrderResponse,
+  toReceivableOrderResponse,
+} from "../usecases/list-receivable-orders.js";
 import { ListReceiptsQuery, listReceiptsUseCase } from "../usecases/list-receipts.js";
 import { ReceiptResponse, toReceiptResponse } from "../usecases/receipt-response.js";
 import {
@@ -36,9 +42,9 @@ const errorDoc = (description: string) => ({
 
 const errors = {
   400: errorDoc("Invalid receipt data"),
-  403: errorDoc("The receipt or shipment belongs to another branch"),
-  404: errorDoc("Receipt, shipment or item not found"),
-  409: errorDoc("Receipt, shipment or inventory day state conflict"),
+  403: errorDoc("The receipt or order belongs to another branch"),
+  404: errorDoc("Receipt, order or item not found"),
+  409: errorDoc("Receipt, order or inventory day state conflict"),
 } as const;
 
 const ReceiptIdParams = z.object({
@@ -79,14 +85,42 @@ receiptsRouter.openapi(
 
 receiptsRouter.openapi(
   createRoute({
-    method: "post",
-    path: "/shipments/{shipmentId}/receipts",
-    operationId: "postShipmentsShipmentIdReceipts",
+    method: "get",
+    path: "/receivable-orders",
+    operationId: "getReceivableOrders",
     tags: ["Receipts"],
-    summary: "Start receiving a dispatched shipment",
+    summary: "List submitted orders waiting to be received",
+    request: { query: ListReceivableOrdersQuery },
+    responses: {
+      200: {
+        description: "Orders waiting for their receipt",
+        content: {
+          "application/json": { schema: z.object({ data: z.array(ReceivableOrderResponse) }) },
+        },
+      },
+      400: errors[400],
+    },
+  }),
+  async (context) => {
+    const orders = await listReceivableOrdersUseCase(
+      context.req.valid("query"),
+      viewerOf(context),
+      receiptDeps(context.get("db")),
+    );
+    return context.json({ data: orders.map(toReceivableOrderResponse) }, 200);
+  },
+);
+
+receiptsRouter.openapi(
+  createRoute({
+    method: "post",
+    path: "/replenishments/{replenishmentId}/receipts",
+    operationId: "postReplenishmentsReplenishmentIdReceipts",
+    tags: ["Receipts"],
+    summary: "Start receiving a submitted order",
     request: {
       params: z.object({
-        shipmentId: z.uuid().openapi({ param: { name: "shipmentId", in: "path" } }),
+        replenishmentId: z.uuid().openapi({ param: { name: "replenishmentId", in: "path" } }),
       }),
       body: { required: true, content: { "application/json": { schema: CreateReceiptRequest } } },
     },
@@ -100,7 +134,7 @@ receiptsRouter.openapi(
   }),
   async (context) => {
     const result = await createReceiptUseCase(
-      context.req.valid("param").shipmentId,
+      context.req.valid("param").replenishmentId,
       context.get("userId"),
       context.req.valid("json"),
       viewerOf(context),

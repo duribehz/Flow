@@ -34,6 +34,7 @@ const submittedReplenishment: SubmittedReplenishment = {
   },
   submittedAt: new Date("2026-10-13T12:00:00.000Z"),
   createdAt: new Date("2026-10-13T11:00:00.000Z"),
+  updatedAt: new Date("2026-10-13T12:00:00.000Z"),
 };
 
 const replenishmentDetail: ReplenishmentDetail = {
@@ -77,12 +78,8 @@ const replenishmentRepo = {
   adjustItemTotal: mock(async (_id: string, _itemId: string, _total: number) =>
     Ok(replenishmentDetail),
   ),
-  submit: mock(
-    async (
-      _id: string,
-      _actorId: string,
-      _businessDate: string,
-    ): Promise<Result<ReplenishmentDetail, SubmitError>> => Ok(replenishmentDetail),
+  submit: mock(async (_id: string): Promise<Result<ReplenishmentDetail, SubmitError>> =>
+    Ok(replenishmentDetail),
   ),
 } satisfies ReplenishmentRepo;
 
@@ -127,6 +124,7 @@ describe("replenishment routes", () => {
           ...submittedReplenishment,
           submittedAt: "2026-10-13T12:00:00.000Z",
           createdAt: "2026-10-13T11:00:00.000Z",
+          updatedAt: "2026-10-13T12:00:00.000Z",
         },
       ],
     });
@@ -206,8 +204,6 @@ describe("replenishment routes", () => {
     });
     const submit = await app.request(`/v1/replenishments/${requestId}/submit`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ businessDate: "2026-10-24" }),
     });
 
     expect([
@@ -223,7 +219,7 @@ describe("replenishment routes", () => {
       requestedQuantity: 75,
     });
     expect(replenishmentRepo.deleteItem).toHaveBeenLastCalledWith(requestId, itemId);
-    expect(replenishmentRepo.submit).toHaveBeenLastCalledWith(requestId, actorId, "2026-10-24");
+    expect(replenishmentRepo.submit).toHaveBeenLastCalledWith(requestId);
     expect((await submit.json()).data.status).toBe("submitted");
   });
 
@@ -266,11 +262,7 @@ describe("replenishment routes", () => {
     );
     const response = await createTestApp().request(
       `/v1/replenishments/${replenishmentDetail.id}/submit`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ businessDate: "2026-10-24" }),
-      },
+      { method: "POST" },
     );
 
     expect(response.status).toBe(400);

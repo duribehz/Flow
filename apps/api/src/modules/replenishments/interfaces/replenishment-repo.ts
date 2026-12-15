@@ -1,7 +1,5 @@
 import type { Result } from "oxide.ts";
 
-import type { CreateReceiptError } from "../../receipts/interfaces/receipt-repo.js";
-import type { BranchForbiddenError } from "../../branches/entities/branch.js";
 import type { UnitNotAvailableError } from "../../supplies/entities/entry-unit.js";
 import type {
   ActiveSupplyNotFoundError,
@@ -14,7 +12,6 @@ import type {
   ReplenishmentNotClosedError,
   ReplenishmentNotDraftError,
   ReplenishmentNotFoundError,
-  ShipmentAlreadyExistsError,
   SubmittedReplenishment,
   SupplierNotAvailableError,
 } from "../entities/replenishment.js";
@@ -59,18 +56,14 @@ export type AdjustItemTotalError =
   | ReplenishmentNotClosedError
   | ReplenishmentItemNotFoundError;
 
-export type SubmitError =
-  | DraftChangeError
-  | ItemsRequirePositiveQuantityError
-  | ShipmentAlreadyExistsError
-  | Exclude<CreateReceiptError, BranchForbiddenError>;
+export type SubmitError = DraftChangeError | ItemsRequirePositiveQuantityError;
 
 /**
  * Replenishment requests. Each change runs in one transaction that locks the request, checks
  * the rules there, and undoes everything when it answers with an error.
  */
 export interface ReplenishmentRepo {
-  /** Submitted requests, oldest submission first. */
+  /** Submitted and fulfilled requests, oldest submission first. */
   findSubmitted(): Promise<SubmittedReplenishment[]>;
   /** Draft requests, oldest first. */
   findDrafts(): Promise<DraftReplenishment[]>;
@@ -99,12 +92,8 @@ export interface ReplenishmentRepo {
     lineTotal: number,
   ): Promise<Result<ReplenishmentDetail, AdjustItemTotalError>>;
   /**
-   * Submits a draft: dispatches a shipment with every line, as `actorId`, and starts its
-   * receipt on `businessDate`. Answers with the request as it was submitted.
+   * Submits a draft. Its receipt is started later, by hand. Answers with the request as it
+   * was submitted.
    */
-  submit(
-    id: string,
-    actorId: string,
-    businessDate: string,
-  ): Promise<Result<ReplenishmentDetail, SubmitError>>;
+  submit(id: string): Promise<Result<ReplenishmentDetail, SubmitError>>;
 }

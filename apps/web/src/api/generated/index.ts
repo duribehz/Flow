@@ -8,7 +8,6 @@ export * from "./incidents/incidents";
 export * from "./inventory/inventory";
 export * from "./receipts/receipts";
 export * from "./replenishments/replenishments";
-export * from "./shipments/shipments";
 export * from "./suppliers/suppliers";
 export * from "./supplies/supplies";
 export * from "./transfers/transfers";

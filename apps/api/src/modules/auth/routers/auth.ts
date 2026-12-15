@@ -9,7 +9,7 @@ import {
 import { errorSchema } from "@/shared/contracts.js";
 import { errorResponse } from "@/shared/errors.js";
 import type { State } from "@/shared/state.js";
-import { hashPassword, isLegacyPasswordHash, verifyPassword } from "@/shared/password.js";
+import { verifyPassword } from "@/shared/password.js";
 import { generateSessionToken, hashSessionToken } from "@/modules/auth/entities/session-token.js";
 import { toUserResponse, UserResponse } from "../../users/usecases/user-response.js";
 import { DrizzleAuthRepo } from "../repositories/auth-repo.js";
@@ -126,8 +126,6 @@ function authDeps(db: Executor) {
   return {
     authRepo: new DrizzleAuthRepo(db),
     verifyPassword,
-    isLegacyPasswordHash,
-    hashPassword,
     generateToken: generateSessionToken,
     hashToken: hashSessionToken,
     now: () => new Date(),

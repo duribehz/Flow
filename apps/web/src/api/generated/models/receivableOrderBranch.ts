@@ -5,8 +5,8 @@
  * Inventory and replenishment management API
  * OpenAPI spec version: 1.0.0
  */
-import type { GetShipmentsStatus } from "./getShipmentsStatus";
 
-export type GetShipmentsParams = {
-  status?: GetShipmentsStatus;
+export type ReceivableOrderBranch = {
+  id: string;
+  name: string;
 };

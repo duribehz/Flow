@@ -10,7 +10,6 @@ import type { ReceiptItemSupply } from "./receiptItemSupply";
 
 export interface ReceiptItem {
   id: string;
-  shipmentItemId: string;
   replenishmentRequestItemId: string;
   supply: ReceiptItemSupply;
   usagePurposeId: string;

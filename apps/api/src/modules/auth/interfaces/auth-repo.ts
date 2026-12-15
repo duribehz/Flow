@@ -19,7 +19,6 @@ export type NewSession = {
 
 export interface AuthRepo {
   findCredentials(userName: string): Promise<Credentials | undefined>;
-  setPasswordHash(userId: string, passwordHash: string): Promise<void>;
   createSession(session: NewSession): Promise<void>;
   /** The session with this token hash, if it is not revoked or expired and its user is active. */
   findLiveSession(tokenHash: string, now: Date): Promise<Session | undefined>;

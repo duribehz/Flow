@@ -11,7 +11,6 @@ const deleted = {
   days: 1,
   counts: 1,
   requests: 0,
-  shipments: 0,
   receipts: 0,
   incidents: 0,
   transfers: 0,

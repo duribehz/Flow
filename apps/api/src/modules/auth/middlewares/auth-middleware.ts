@@ -103,11 +103,12 @@ export const authorizeRoleRoutes: MiddlewareHandler<State> = async (context, nex
     (path.startsWith("/v1/inventory-counts/") && !path.endsWith("/review")) ||
     path === "/v1/receipts" ||
     path.startsWith("/v1/receipts/") ||
+    (path === "/v1/receivable-orders" && context.req.method === "GET") ||
     path === "/v1/incidents" ||
     path.startsWith("/v1/incidents/") ||
     path === "/v1/transfers" ||
     path.startsWith("/v1/transfers/") ||
-    (/^\/v1\/shipments\/[0-9a-f-]+\/receipts$/i.test(path) && context.req.method === "POST");
+    (/^\/v1\/replenishments\/[0-9a-f-]+\/receipts$/i.test(path) && context.req.method === "POST");
 
   const managerReviewQueue =
     path === "/v1/inventory-counts" &&

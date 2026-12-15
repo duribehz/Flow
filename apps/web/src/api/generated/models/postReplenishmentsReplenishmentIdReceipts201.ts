@@ -5,8 +5,8 @@
  * Inventory and replenishment management API
  * OpenAPI spec version: 1.0.0
  */
+import type { Receipt } from "./receipt";
 
-export type ShipmentPreparedBy = {
-  id: string;
-  userName: string;
+export type PostReplenishmentsReplenishmentIdReceipts201 = {
+  data: Receipt;
 };

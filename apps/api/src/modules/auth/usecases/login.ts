@@ -18,9 +18,6 @@ export type LoginRequest = z.infer<typeof LoginRequest>;
 export type LoginDeps = {
   authRepo: AuthRepo;
   verifyPassword: (password: string, storedHash: string) => Promise<boolean>;
-  /** Whether a stored hash is an old plain-text password, to be replaced on sign-in. */
-  isLegacyPasswordHash: (storedHash: string) => boolean;
-  hashPassword: (password: string) => Promise<string>;
   generateToken: () => string;
   hashToken: (token: string) => string;
   now: () => Date;
@@ -36,9 +33,6 @@ export async function loginUseCase(
   if (!credentials?.active) return Err(new InvalidCredentialsError());
   if (!(await deps.verifyPassword(data.password, credentials.passwordHash))) {
     return Err(new InvalidCredentialsError());
-  }
-  if (deps.isLegacyPasswordHash(credentials.passwordHash)) {
-    await deps.authRepo.setPasswordHash(credentials.userId, await deps.hashPassword(data.password));
   }
 
   const token = deps.generateToken();

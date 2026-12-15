@@ -24,13 +24,14 @@ import type {
   ReceiptNotFoundError,
   ReceiptNotInProgressError,
   ReceiptStatus,
-  ShipmentNotDispatchedError,
-  ShipmentNotFoundError,
+  ReceivableOrder,
+  ReplenishmentNotFoundError,
+  ReplenishmentNotSubmittedError,
 } from "../entities/receipt.js";
 
 export type ReceiptFilters = { status?: ReceiptStatus; branchId?: string };
 
-/** The day a shipment is received on, and notes about it. */
+/** The day an order is received on, and notes about it. */
 export type NewReceipt = { businessDate: string; notes?: string | null };
 
 /** What was received of an item, in `unitId` (the base unit when none is given). */
@@ -50,9 +51,9 @@ export type NewIncident = {
 };
 
 export type CreateReceiptError =
-  | ShipmentNotFoundError
+  | ReplenishmentNotFoundError
   | BranchForbiddenError
-  | ShipmentNotDispatchedError
+  | ReplenishmentNotSubmittedError
   | ReceiptAlreadyExistsError
   | InventoryDayClosedError
   | InvalidReceiptAmountError;
@@ -90,12 +91,14 @@ export interface ReceiptRepo {
   /** Receipts oldest first. */
   findAll(filters: ReceiptFilters): Promise<ReceiptDetail[]>;
   findById(id: string): Promise<ReceiptDetail | undefined>;
+  /** Submitted orders without a receipt yet, oldest first. */
+  findReceivable(filters: { branchId?: string }): Promise<ReceivableOrder[]>;
   /**
-   * Starts receiving a dispatched shipment on a day of its branch (opening the day if needed),
-   * expecting everything that was sent. `viewer`, when given, must have access to the branch.
+   * Starts receiving a submitted order on a day of its branch (opening the day if needed),
+   * expecting everything that was ordered. `viewer`, when given, must have access to the branch.
    */
-  createFromShipment(
-    shipmentId: string,
+  createFromRequest(
+    requestId: string,
     actorId: string,
     receipt: NewReceipt,
     viewer?: BranchViewer,
@@ -108,7 +111,7 @@ export interface ReceiptRepo {
   ): Promise<Result<ReceiptDetail, CheckReceiptItemError>>;
   /**
    * Completes the receipt: posts what arrived in good condition to inventory, records it as
-   * fulfilled on the request, delivers the shipment and fulfils the request.
+   * fulfilled on the request and fulfils the request.
    */
   complete(id: string): Promise<Result<ReceiptDetail, CompleteReceiptError>>;
 

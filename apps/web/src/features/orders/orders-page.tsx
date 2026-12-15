@@ -6,7 +6,6 @@ import {
   useGetDraftReplenishments,
   useGetReplenishments,
 } from "@/api/generated/replenishments/replenishments";
-import { useGetShipments } from "@/api/generated/shipments/shipments";
 import { ApiError } from "@/api/http-client";
 import {
   DeleteColumnHead,
@@ -35,37 +34,22 @@ type OrderSummary = {
   requestedBy: { id: string; userName: string };
   status: string;
   createdAt: string;
-  shipmentNumber?: string;
+  updatedAt: string;
 };
 
 export function OrdersPage() {
   const navigate = useNavigate();
   const draftsQuery = useGetDraftReplenishments<ApiError>();
   const submittedQuery = useGetReplenishments<ApiError>();
-  const shipmentsQuery = useGetShipments<ApiError>();
   const canDelete = useCanDeleteOperations();
   const drafts = draftsQuery.data?.status === 200 ? draftsQuery.data.data.data : [];
   const submitted = submittedQuery.data?.status === 200 ? submittedQuery.data.data.data : [];
-  const shipments = shipmentsQuery.data?.status === 200 ? shipmentsQuery.data.data.data : [];
-  const shipmentRequestIds = new Set(shipments.map((shipment) => shipment.replenishmentRequestId));
 
-  const orders: OrderSummary[] = [
-    ...drafts.map((order) => ({ ...order, requestedBy: order.requestedBy })),
-    ...submitted
-      .filter((order) => !shipmentRequestIds.has(order.id))
-      .map((order) => ({ ...order, status: "submitted" })),
-    ...shipments.map((shipment) => ({
-      id: shipment.replenishmentRequestId,
-      requestNumber: shipment.shipmentNumber,
-      shipmentNumber: shipment.shipmentNumber,
-      branch: shipment.branch,
-      requestedBy: shipment.preparedBy,
-      status: shipment.status,
-      createdAt: shipment.createdAt,
-    })),
-  ].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const orders: OrderSummary[] = [...drafts, ...submitted].sort((a, b) =>
+    b.updatedAt.localeCompare(a.updatedAt),
+  );
 
-  const queries = [draftsQuery, submittedQuery, shipmentsQuery];
+  const queries = [draftsQuery, submittedQuery];
   const isLoading = queries.some((query) => query.isLoading);
   const error = queries.find((query) => query.error)?.error;
 
@@ -147,19 +131,17 @@ export function OrdersPage() {
                       }
                     }}
                   >
-                    <TableCell className="font-medium">
-                      {order.shipmentNumber ?? order.requestNumber}
-                    </TableCell>
+                    <TableCell className="font-medium">{order.requestNumber}</TableCell>
                     <TableCell>{order.branch.name}</TableCell>
                     <TableCell>{order.requestedBy.userName}</TableCell>
-                    <TableCell>{formatDateTime(order.createdAt)}</TableCell>
+                    <TableCell>{formatDateTime(order.updatedAt)}</TableCell>
                     <TableCell>
                       <StatusBadge status={order.status} />
                     </TableCell>
                     {canDelete && (
                       <DeleteRowCell
-                        label={`Borrar pedido ${order.shipmentNumber ?? order.requestNumber}`}
-                        title={`¿Borrar el pedido ${order.shipmentNumber ?? order.requestNumber}?`}
+                        label={`Borrar pedido ${order.requestNumber}`}
+                        title={`¿Borrar el pedido ${order.requestNumber}?`}
                         description="Se borrarán el pedido y sus envíos, recepciones e incidencias."
                         onDelete={async () => {
                           await deleteReplenishmentsReplenishmentId(order.id);
@@ -184,12 +166,12 @@ export function OrdersPage() {
                 className="rounded-xl border bg-card p-4 text-left shadow-sm transition-colors hover:bg-muted/30"
               >
                 <div className="flex items-start justify-between gap-3">
-                  <span className="font-medium">{order.shipmentNumber ?? order.requestNumber}</span>
+                  <span className="font-medium">{order.requestNumber}</span>
                   <StatusBadge status={order.status} />
                 </div>
                 <p className="mt-3 font-medium">{order.branch.name}</p>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  {formatDateTime(order.createdAt)}
+                  {formatDateTime(order.updatedAt)}
                 </p>
               </button>
             ))}

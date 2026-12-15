@@ -6,6 +6,7 @@ import {
   type BranchViewer,
 } from "../../branches/entities/branch.js";
 import { InventoryDayClosedError } from "../../inventory/entities/inventory-day.js";
+import { ReplenishmentNotFoundError } from "../../replenishments/entities/replenishment.js";
 import { calculateLineTotal } from "../../supplies/entities/quantities.js";
 
 export const RECEIPT_STATUSES = ["pending", "in_progress", "completed", "cancelled"] as const;
@@ -24,13 +25,13 @@ export const RECEIPT_CONDITIONS = [
 export type ReceiptCondition = (typeof RECEIPT_CONDITIONS)[number];
 
 /**
- * A branch checking in a shipment: what was expected, what arrived and in what condition.
+ * A branch checking in a submitted order: what was asked for, what arrived and in what condition.
  * Completing it posts the items that arrived in good condition to the branch's inventory.
  */
 export type ReceiptDetail = {
   id: string;
   receiptNumber: string;
-  shipmentId: string;
+  replenishmentRequestId: string;
   inventoryDayId: string;
   businessDate: string;
   branch: { id: string; name: string };
@@ -44,9 +45,17 @@ export type ReceiptDetail = {
   items: ReceiptItem[];
 };
 
+/** A submitted order of a branch that nobody has started receiving yet. */
+export type ReceivableOrder = {
+  id: string;
+  requestNumber: string;
+  branch: { id: string; name: string };
+  requestedBy: { id: string; userName: string };
+  submittedAt: Date | null;
+};
+
 export type ReceiptItem = {
   id: string;
-  shipmentItemId: string;
   replenishmentRequestItemId: string;
   supply: { id: string; sku: string; name: string };
   usagePurposeId: string;
@@ -65,7 +74,7 @@ export type ReceiptItem = {
 };
 
 // Rules:
-// - only a dispatched shipment is received, once, and a manager only receives their branch's;
+// - only a submitted order is received, once, and a manager only receives their branch's;
 // - a receipt belongs to an inventory day of its branch, which must not be closed;
 // - a receipt is changed only while in progress;
 // - it completes on an open day, once every item was checked.
@@ -86,19 +95,13 @@ export class ReceiptItemNotFoundError extends Error {
   }
 }
 
-export class ShipmentNotFoundError extends Error {
-  readonly code = "SHIPMENT_NOT_FOUND";
-  readonly kind = "not_found";
-  constructor() {
-    super("Shipment not found");
-  }
-}
+export { ReplenishmentNotFoundError };
 
-export class ShipmentNotDispatchedError extends Error {
-  readonly code = "SHIPMENT_NOT_DISPATCHED";
+export class ReplenishmentNotSubmittedError extends Error {
+  readonly code = "REPLENISHMENT_NOT_SUBMITTED";
   readonly kind = "conflict";
   constructor() {
-    super("Only dispatched shipments can be received");
+    super("Only submitted orders can be received");
   }
 }
 
@@ -106,7 +109,7 @@ export class ReceiptAlreadyExistsError extends Error {
   readonly code = "RECEIPT_ALREADY_EXISTS";
   readonly kind = "conflict";
   constructor() {
-    super("A receipt already exists for this shipment");
+    super("A receipt already exists for this order");
   }
 }
 
@@ -139,16 +142,16 @@ export class InvalidReceiptAmountError extends Error {
   readonly kind = "invalid";
 }
 
-/** Whether `viewer` may start receiving `shipment`. */
+/** Whether `viewer` may start receiving the order `request`. */
 export function checkReceivable(
-  shipment: { branchId: string; status: string },
+  request: { branchId: string; status: string },
   viewer: BranchViewer | undefined,
-): Result<void, BranchForbiddenError | ShipmentNotDispatchedError> {
+): Result<void, BranchForbiddenError | ReplenishmentNotSubmittedError> {
   if (viewer) {
-    const access = checkBranchAccess(viewer, shipment.branchId);
+    const access = checkBranchAccess(viewer, request.branchId);
     if (access.isErr()) return access;
   }
-  return shipment.status === "dispatched" ? Ok(undefined) : Err(new ShipmentNotDispatchedError());
+  return request.status === "submitted" ? Ok(undefined) : Err(new ReplenishmentNotSubmittedError());
 }
 
 export function checkInProgress(

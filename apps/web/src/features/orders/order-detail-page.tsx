@@ -34,7 +34,6 @@ import {
 import { useGetSupplies } from "@/api/generated/supplies/supplies";
 import { useGetUsagePurposes } from "@/api/generated/usage-purposes/usage-purposes";
 import { useGetReceipts } from "@/api/generated/receipts/receipts";
-import { useGetShipments } from "@/api/generated/shipments/shipments";
 import { ApiError } from "@/api/http-client";
 import { PageFrame, PageHeader } from "@/components/operational/page-header";
 import { ExportActions } from "@/components/operational/export-actions";
@@ -57,8 +56,8 @@ import {
   formatStoredQuantity,
   parseMoneyToCents,
   parseStoredQuantity,
-  todayIsoDate,
 } from "@/lib/operational-format";
+import { StartReceiptButton } from "../logistics/start-receipt-button";
 import { OrderCountPanel } from "./order-count-panel";
 import { PrintSheet } from "@/components/operational/print-sheet";
 
@@ -79,7 +78,6 @@ export function OrderDetailPage() {
   const notesMutation = usePatchReplenishmentsReplenishmentId(orderId);
   const addMutation = usePostReplenishmentsReplenishmentIdItems(orderId);
   const submitMutation = usePostReplenishmentsReplenishmentIdSubmit(orderId);
-  const shipmentsQuery = useGetShipments<ApiError>();
   const receiptsQuery = useGetReceipts<ApiError>();
   const [notes, setNotes] = useState("");
   const [actionError, setActionError] = useState("");
@@ -91,7 +89,6 @@ export function OrderDetailPage() {
   const order = detailQuery.data?.status === 200 ? detailQuery.data.data.data : undefined;
   const supplies = suppliesQuery.data?.status === 200 ? suppliesQuery.data.data.data : [];
   const purposes = purposesQuery.data?.status === 200 ? purposesQuery.data.data.data : [];
-  const shipments = shipmentsQuery.data?.status === 200 ? shipmentsQuery.data.data.data : [];
   const receipts = receiptsQuery.data?.status === 200 ? receiptsQuery.data.data.data : [];
   const branchId =
     detailQuery.data?.status === 200 ? detailQuery.data.data.data.branch.id : undefined;
@@ -104,10 +101,7 @@ export function OrderDetailPage() {
   });
   const lastReports = lastReportsQuery.data?.status === 200 ? lastReportsQuery.data.data.data : [];
   const branchSettings = settingsQuery.data?.status === 200 ? settingsQuery.data.data.data : [];
-  const shipment = shipments.find((candidate) => candidate.replenishmentRequestId === orderId);
-  const receipt = shipment
-    ? receipts.find((candidate) => candidate.shipmentId === shipment.id)
-    : undefined;
+  const receipt = receipts.find((candidate) => candidate.replenishmentRequestId === orderId);
 
   useEffect(() => {
     if (order) setNotes(order.notes ?? "");
@@ -131,24 +125,23 @@ export function OrderDetailPage() {
       setActionError("Corrige o elimina las partidas con cantidad cero antes de enviar el pedido.");
       return;
     }
-    if (!window.confirm("¿Enviar el pedido e iniciar su recepción?")) return;
+    if (!window.confirm("¿Enviar el pedido?")) return;
     setActionError("");
     try {
-      await submitMutation.trigger({ businessDate: todayIsoDate() });
-      await receiptsQuery.mutate();
-      void navigate({ to: "/receipts" });
+      await submitMutation.trigger();
+      await detailQuery.mutate();
     } catch (error) {
       setActionError(mutationErrorMessage(error));
     }
   }
 
-  if (detailQuery.isLoading || shipmentsQuery.isLoading || receiptsQuery.isLoading) {
+  if (detailQuery.isLoading || receiptsQuery.isLoading) {
     return (
       <CenteredState icon={<Loader2 className="size-5 animate-spin" />} text="Cargando pedido..." />
     );
   }
 
-  if (detailQuery.error || shipmentsQuery.error || receiptsQuery.error || !order) {
+  if (detailQuery.error || receiptsQuery.error || !order) {
     return (
       <CenteredState
         icon={<RefreshCw className="size-5" />}
@@ -271,7 +264,7 @@ export function OrderDetailPage() {
             data-export-ignore
             className="rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-900"
           >
-            Al enviar, el pedido aparecerá directamente en Recepciones.
+            Al enviar, el pedido quedará listo para iniciar su recepción cuando llegue.
           </p>
         )}
 
@@ -279,7 +272,7 @@ export function OrderDetailPage() {
           <CardHeader className="border-b">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <CardTitle>Información general</CardTitle>
-              <StatusBadge status={shipment?.status ?? order.status} />
+              <StatusBadge status={order.status} />
             </div>
           </CardHeader>
           <CardContent className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -419,12 +412,12 @@ export function OrderDetailPage() {
           )}
         </section>
 
-        {shipment && shipment.status === "dispatched" && (
-          <Card className="border-sky-200">
+        {order.status === "submitted" && (
+          <Card className="border-sky-200" data-export-ignore>
             <CardHeader>
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <CardTitle>Pedido en recepción</CardTitle>
-                <StatusBadge status={shipment.status} />
+                <CardTitle>{receipt ? "Pedido en recepción" : "Recepción del pedido"}</CardTitle>
+                {receipt && <StatusBadge status={receipt.status} />}
               </div>
             </CardHeader>
             <CardContent>
@@ -449,26 +442,31 @@ export function OrderDetailPage() {
                   </Button>
                 </div>
               ) : (
-                <p className="text-sm text-muted-foreground">
-                  La recepción se está generando. Actualiza la página si no aparece en unos
-                  segundos.
-                </p>
+                <div className="flex flex-col gap-3">
+                  <p className="text-sm text-muted-foreground">
+                    Cuando llegue el pedido, inicia su recepción para registrar lo que se recibió.
+                  </p>
+                  <StartReceiptButton
+                    replenishmentId={orderId}
+                    onStarted={() => receiptsQuery.mutate()}
+                  />
+                </div>
               )}
             </CardContent>
           </Card>
         )}
 
-        {shipment?.status === "delivered" && (
+        {order.status === "fulfilled" && (
           <Card className="border-emerald-200 bg-emerald-50/40">
             <CardContent className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="font-semibold">Flujo de pedido completado</p>
                 <p className="text-sm text-muted-foreground">
-                  El envío fue recibido y las cantidades aceptadas se incorporaron a las
+                  El pedido fue recibido y las cantidades aceptadas se incorporaron a las
                   existencias.
                 </p>
               </div>
-              <StatusBadge status="delivered" />
+              <StatusBadge status="fulfilled" />
             </CardContent>
           </Card>
         )}
@@ -1178,10 +1176,7 @@ function mutationErrorMessage(error: unknown) {
     if (error.status === 409) {
       return getApiErrorMessage(
         error,
-        {
-          INVENTORY_DAY_CLOSED:
-            "La fecha operativa de hoy está cerrada. No se puede iniciar la recepción.",
-        },
+        {},
         "El pedido cambió de estado. Actualiza la página e inténtalo de nuevo.",
       );
     }

@@ -6,7 +6,6 @@ import { RECEIPT_CONDITIONS, RECEIPT_STATUSES, type ReceiptDetail } from "../ent
 export const ReceiptItemResponse = z
   .object({
     id: z.uuid(),
-    shipmentItemId: z.uuid(),
     replenishmentRequestItemId: z.uuid(),
     supply: z.object({ id: z.uuid(), sku: z.string(), name: z.string() }),
     usagePurposeId: z.uuid(),
@@ -35,7 +34,7 @@ export const ReceiptResponse = z
   .object({
     id: z.uuid(),
     receiptNumber: z.string(),
-    shipmentId: z.uuid(),
+    replenishmentRequestId: z.uuid(),
     inventoryDayId: z.uuid(),
     businessDate: z.iso.date(),
     branch: z.object({ id: z.uuid(), name: z.string() }),

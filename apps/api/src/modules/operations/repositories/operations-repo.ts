@@ -9,7 +9,6 @@ import {
 } from "../../inventory/schema/inventory.js";
 import { incidents, receipts } from "../../receipts/schema/receipts.js";
 import { replenishmentRequests } from "../../replenishments/schema/replenishments.js";
-import { shipments } from "../../shipments/schema/shipments.js";
 import { branchTransfers } from "../../transfers/schema/transfers.js";
 import type {
   DeletedOperationalRecords,
@@ -40,8 +39,8 @@ export class DrizzleOperationsRepo implements OperationsRepo {
 
   /**
    * Deletes the seed records and everything that depends on them, in one transaction:
-   * day → counts, receipts and transfers accepted that day; count → orders; order → shipments;
-   * shipment → receipts; receipt → incidents and its stock movements; transfer → its stock movements.
+   * day → counts, receipts and transfers accepted that day; count → orders; order → receipts;
+   * receipt → incidents and its stock movements; transfer → its stock movements.
    * Item tables go with their parent through ON DELETE CASCADE.
    */
   deleteRecords(seeds: OperationalSeeds) {
@@ -89,18 +88,6 @@ export class DrizzleOperationsRepo implements OperationsRepo {
             ),
           ),
       );
-      const shipmentIds = idsOf(
-        await tx
-          .select({ id: shipments.id })
-          .from(shipments)
-          .where(
-            or(
-              anyOf(shipments.id, seeds.shipmentIds),
-              anyOf(shipments.replenishmentRequestId, requestIds),
-              by(shipments.preparedBy, shipments.dispatchedBy),
-            ),
-          ),
-      );
       const receiptIds = idsOf(
         await tx
           .select({ id: receipts.id })
@@ -108,7 +95,7 @@ export class DrizzleOperationsRepo implements OperationsRepo {
           .where(
             or(
               anyOf(receipts.id, seeds.receiptIds),
-              anyOf(receipts.shipmentId, shipmentIds),
+              anyOf(receipts.replenishmentRequestId, requestIds),
               anyOf(receipts.inventoryDayId, dayIds),
               by(receipts.receivedBy),
             ),
@@ -143,7 +130,6 @@ export class DrizzleOperationsRepo implements OperationsRepo {
         .where(anyOf(inventoryMovements.referenceId, [...receiptIds, ...transferIds]));
       await tx.delete(receipts).where(anyOf(receipts.id, receiptIds));
       await tx.delete(branchTransfers).where(anyOf(branchTransfers.id, transferIds));
-      await tx.delete(shipments).where(anyOf(shipments.id, shipmentIds));
       await tx.delete(replenishmentRequests).where(anyOf(replenishmentRequests.id, requestIds));
       await tx.delete(inventoryCounts).where(anyOf(inventoryCounts.id, countIds));
       await tx.delete(inventoryDays).where(anyOf(inventoryDays.id, dayIds));
@@ -152,7 +138,6 @@ export class DrizzleOperationsRepo implements OperationsRepo {
         days: dayIds.length,
         counts: countIds.length,
         requests: requestIds.length,
-        shipments: shipmentIds.length,
         receipts: receiptIds.length,
         incidents: deletedIncidents.length,
         transfers: transferIds.length,

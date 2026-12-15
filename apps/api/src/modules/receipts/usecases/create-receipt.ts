@@ -14,13 +14,13 @@ export const CreateReceiptRequest = z
 
 export type CreateReceiptRequest = z.infer<typeof CreateReceiptRequest>;
 
-/** Starts receiving a dispatched shipment. */
+/** Starts receiving a submitted order. */
 export function createReceiptUseCase(
-  shipmentId: string,
+  requestId: string,
   actorId: string,
   data: CreateReceiptRequest,
   viewer: BranchViewer,
   deps: { receiptRepo: ReceiptRepo },
 ): Promise<Result<ReceiptDetail, CreateReceiptError>> {
-  return deps.receiptRepo.createFromShipment(shipmentId, actorId, data, viewer);
+  return deps.receiptRepo.createFromRequest(requestId, actorId, data, viewer);
 }

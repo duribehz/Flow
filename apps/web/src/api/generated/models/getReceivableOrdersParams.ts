@@ -6,10 +6,6 @@
  * OpenAPI spec version: 1.0.0
  */
 
-/**
- * @nullable
- */
-export type ShipmentDispatchedBy = {
-  id: string;
-  userName: string;
-} | null;
+export type GetReceivableOrdersParams = {
+  branchId?: string;
+};

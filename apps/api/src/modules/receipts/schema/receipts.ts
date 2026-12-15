@@ -13,7 +13,10 @@ import {
 
 import { branches } from "../../branches/schema/branches.js";
 import { inventoryDays } from "../../inventory/schema/inventory.js";
-import { shipmentItems, shipments } from "../../shipments/schema/shipments.js";
+import {
+  replenishmentRequestItems,
+  replenishmentRequests,
+} from "../../replenishments/schema/replenishments.js";
 import { supplies } from "../../supplies/schema/supplies.js";
 import { units } from "../../units/schema/units.js";
 import { users } from "../../users/schema/users.js";
@@ -55,9 +58,9 @@ export const receipts = pgTable(
       .primaryKey()
       .default(sql`uuidv7()`),
     receiptNumber: text("receipt_number").notNull(),
-    shipmentId: uuid("shipment_id")
+    replenishmentRequestId: uuid("replenishment_request_id")
       .notNull()
-      .references(() => shipments.id),
+      .references(() => replenishmentRequests.id),
     inventoryDayId: uuid("inventory_day_id")
       .notNull()
       .references(() => inventoryDays.id),
@@ -74,7 +77,7 @@ export const receipts = pgTable(
   },
   (table) => [
     uniqueIndex("receipts_receipt_number_unique").on(table.receiptNumber),
-    uniqueIndex("receipts_shipment_unique").on(table.shipmentId),
+    uniqueIndex("receipts_replenishment_request_unique").on(table.replenishmentRequestId),
     index("receipts_inventory_day_id_idx").on(table.inventoryDayId),
     index("receipts_branch_id_idx").on(table.branchId),
     index("receipts_status_idx").on(table.status),
@@ -90,9 +93,9 @@ export const receiptItems = pgTable(
     receiptId: uuid("receipt_id")
       .notNull()
       .references(() => receipts.id, { onDelete: "cascade" }),
-    shipmentItemId: uuid("shipment_item_id")
+    replenishmentRequestItemId: uuid("replenishment_request_item_id")
       .notNull()
-      .references(() => shipmentItems.id),
+      .references(() => replenishmentRequestItems.id),
     supplyId: uuid("supply_id")
       .notNull()
       .references(() => supplies.id),
@@ -109,9 +112,9 @@ export const receiptItems = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
-    uniqueIndex("receipt_items_receipt_shipment_item_unique").on(
+    uniqueIndex("receipt_items_receipt_request_item_unique").on(
       table.receiptId,
-      table.shipmentItemId,
+      table.replenishmentRequestItemId,
     ),
     check(
       "receipt_items_entry_unit_check",

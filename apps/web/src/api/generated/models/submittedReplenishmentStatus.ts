@@ -11,4 +11,5 @@ export type SubmittedReplenishmentStatus =
 
 export const SubmittedReplenishmentStatus = {
   submitted: "submitted",
+  fulfilled: "fulfilled",
 } as const;

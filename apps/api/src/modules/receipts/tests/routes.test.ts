@@ -25,7 +25,7 @@ import type {
 } from "../interfaces/receipt-repo.js";
 
 const actorId = "00000000-0000-4000-8000-000000000001";
-const shipmentId = "10000000-0000-4000-8000-000000000001";
+const requestId = "10000000-0000-4000-8000-000000000001";
 const receiptId = "10000000-0000-4000-8000-000000000002";
 const receiptItemId = "10000000-0000-4000-8000-000000000003";
 const incidentId = "10000000-0000-4000-8000-000000000010";
@@ -34,7 +34,7 @@ const now = new Date("2026-10-24T12:00:00.000Z");
 const receipt: ReceiptDetail = {
   id: receiptId,
   receiptNumber: "9C0D1E2F",
-  shipmentId,
+  replenishmentRequestId: requestId,
   inventoryDayId: "10000000-0000-4000-8000-000000000004",
   businessDate: "2026-10-24",
   branch: { id: "10000000-0000-4000-8000-000000000005", name: "Centro" },
@@ -48,7 +48,6 @@ const receipt: ReceiptDetail = {
   items: [
     {
       id: receiptItemId,
-      shipmentItemId: "10000000-0000-4000-8000-000000000006",
       replenishmentRequestItemId: "10000000-0000-4000-8000-000000000007",
       supply: { id: "10000000-0000-4000-8000-000000000008", sku: "TOM-1", name: "Jitomate" },
       usagePurposeId: "10000000-0000-4000-8000-000000000009",
@@ -89,8 +88,17 @@ const incident: Incident = {
 const receiptRepo = {
   findAll: mock(async (_filters: ReceiptFilters) => [receipt]),
   findById: mock(async (id: string) => (id === receiptId ? receipt : undefined)),
-  createFromShipment: mock(
-    async (_shipmentId: string, _actorId: string, _receipt: NewReceipt, _viewer?: unknown) =>
+  findReceivable: mock(async (_filters: { branchId?: string }) => [
+    {
+      id: requestId,
+      requestNumber: "1A2B3C4D",
+      branch: receipt.branch,
+      requestedBy: { id: actorId, userName: "receiver" },
+      submittedAt: now,
+    },
+  ]),
+  createFromRequest: mock(
+    async (_requestId: string, _actorId: string, _receipt: NewReceipt, _viewer?: unknown) =>
       Ok(receipt),
   ),
   updateNotes: mock(async (_id: string, _notes: string | null) => Ok(receipt)),
@@ -148,7 +156,7 @@ beforeEach(() => {
 describe("receipt routes", () => {
   test("starts a receipt against an operational date", async () => {
     const response = await createTestApp().request(
-      `/v1/shipments/${shipmentId}/receipts`,
+      `/v1/replenishments/${requestId}/receipts`,
       json("POST", { businessDate: "2026-10-24" }),
     );
 
@@ -157,12 +165,25 @@ describe("receipt routes", () => {
       replenishmentRequestItemId: receipt.items[0]!.replenishmentRequestItemId,
       expectedQuantity: 300,
     });
-    expect(receiptRepo.createFromShipment).toHaveBeenLastCalledWith(
-      shipmentId,
+    expect(receiptRepo.createFromRequest).toHaveBeenLastCalledWith(
+      requestId,
       actorId,
       { businessDate: "2026-10-24" },
       { role: "admin", branchId: null },
     );
+  });
+
+  test("lists the orders waiting for a receipt, scoped to a manager's branch", async () => {
+    const response = await createTestApp("manager", receipt.branch.id).request(
+      "/v1/receivable-orders",
+    );
+
+    expect(response.status).toBe(200);
+    expect((await response.json()).data[0]).toMatchObject({
+      id: requestId,
+      submittedAt: now.toISOString(),
+    });
+    expect(receiptRepo.findReceivable).toHaveBeenLastCalledWith({ branchId: receipt.branch.id });
   });
 
   test("lists, gets, edits quantities and completes a receipt", async () => {
@@ -241,7 +262,8 @@ describe("receipt routes", () => {
     const response = await createTestApp().request("/v1/openapi.json");
     const document = (await response.json()) as { paths: Record<string, unknown> };
 
-    expect(document.paths).toHaveProperty("/v1/shipments/{shipmentId}/receipts");
+    expect(document.paths).toHaveProperty("/v1/replenishments/{replenishmentId}/receipts");
+    expect(document.paths).toHaveProperty("/v1/receivable-orders");
     expect(document.paths).toHaveProperty("/v1/receipts/{receiptId}/items/{itemId}");
     expect(document.paths).toHaveProperty("/v1/receipts/{receiptId}/complete");
   });
