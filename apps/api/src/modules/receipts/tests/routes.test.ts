@@ -35,7 +35,6 @@ const receipt: ReceiptDetail = {
   id: receiptId,
   receiptNumber: "9C0D1E2F",
   replenishmentRequestId: requestId,
-  inventoryDayId: "10000000-0000-4000-8000-000000000004",
   businessDate: "2026-10-24",
   branch: { id: "10000000-0000-4000-8000-000000000005", name: "Centro" },
   status: "in_progress",

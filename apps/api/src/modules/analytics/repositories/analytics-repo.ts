@@ -3,7 +3,6 @@ import { and, eq, gte, lte, sql, type AnyColumn } from "drizzle-orm";
 import type { Executor } from "@/infrastructure/database/client.js";
 import { branches } from "../../branches/schema/branches.js";
 import { expenses } from "../../expenses/schema/expenses.js";
-import { inventoryDays } from "../../inventory/schema/inventory.js";
 import { receiptItems, receipts } from "../../receipts/schema/receipts.js";
 import { replenishmentRequestItems } from "../../replenishments/schema/replenishments.js";
 import { usagePurposes } from "../../usage-purposes/schema/usage-purposes.js";
@@ -39,8 +38,8 @@ export class DrizzleAnalyticsRepo implements AnalyticsRepo {
   private merchandiseWhere({ from, to, branchId }: AnalyticsRange) {
     return and(
       eq(receipts.status, "completed"),
-      gte(inventoryDays.businessDate, from),
-      lte(inventoryDays.businessDate, to),
+      gte(receipts.businessDate, from),
+      lte(receipts.businessDate, to),
       branchId ? eq(receipts.branchId, branchId) : undefined,
     );
   }
@@ -78,7 +77,6 @@ export class DrizzleAnalyticsRepo implements AnalyticsRepo {
       .select({ id: usagePurposes.id, name: usagePurposes.name, ...this.merchandise() })
       .from(receiptItems)
       .innerJoin(receipts, eq(receiptItems.receiptId, receipts.id))
-      .innerJoin(inventoryDays, eq(receipts.inventoryDayId, inventoryDays.id))
       .leftJoin(
         replenishmentRequestItems,
         eq(receiptItems.replenishmentRequestItemId, replenishmentRequestItems.id),
@@ -93,19 +91,17 @@ export class DrizzleAnalyticsRepo implements AnalyticsRepo {
       .select({ branchId: receipts.branchId, ...this.merchandise() })
       .from(receiptItems)
       .innerJoin(receipts, eq(receiptItems.receiptId, receipts.id))
-      .innerJoin(inventoryDays, eq(receipts.inventoryDayId, inventoryDays.id))
       .where(this.merchandiseWhere(query))
       .groupBy(receipts.branchId);
   }
 
   private merchandiseByDay(query: AnalyticsRange) {
     return this.conn
-      .select({ date: inventoryDays.businessDate, ...this.merchandise() })
+      .select({ date: receipts.businessDate, ...this.merchandise() })
       .from(receiptItems)
       .innerJoin(receipts, eq(receiptItems.receiptId, receipts.id))
-      .innerJoin(inventoryDays, eq(receipts.inventoryDayId, inventoryDays.id))
       .where(this.merchandiseWhere(query))
-      .groupBy(inventoryDays.businessDate);
+      .groupBy(receipts.businessDate);
   }
 
   private branchNames() {

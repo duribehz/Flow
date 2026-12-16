@@ -190,6 +190,20 @@
       "when": 1797354391351,
       "tag": "0026_drop_shipments",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1797379831737,
+      "tag": "0027_receipts_business_date",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1797379832771,
+      "tag": "0028_receipts_drop_inventory_day",
+      "breakpoints": true
     }
   ]
 }

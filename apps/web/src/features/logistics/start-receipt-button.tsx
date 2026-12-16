@@ -41,7 +41,7 @@ export function StartReceiptButton({
         getApiErrorMessage(
           cause,
           {
-            INVENTORY_DAY_CLOSED: "Ese día operativo ya está cerrado. Elige otra fecha.",
+            INVENTORY_DAY_CLOSED: "Las existencias de ese día ya se cerraron. Elige otra fecha.",
             RECEIPT_ALREADY_EXISTS: "Este pedido ya tiene una recepción. Actualiza la página.",
             REPLENISHMENT_NOT_SUBMITTED: "Este pedido ya no está pendiente de recibir.",
           },

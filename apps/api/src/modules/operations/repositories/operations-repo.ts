@@ -96,7 +96,6 @@ export class DrizzleOperationsRepo implements OperationsRepo {
             or(
               anyOf(receipts.id, seeds.receiptIds),
               anyOf(receipts.replenishmentRequestId, requestIds),
-              anyOf(receipts.inventoryDayId, dayIds),
               by(receipts.receivedBy),
             ),
           ),

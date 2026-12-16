@@ -14,7 +14,6 @@ export interface Receipt {
   id: string;
   receiptNumber: string;
   replenishmentRequestId: string;
-  inventoryDayId: string;
   businessDate: string;
   branch: ReceiptBranch;
   status: ReceiptStatus;

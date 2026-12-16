@@ -387,7 +387,12 @@ export class DrizzleInventoryRepo implements InventoryRepo {
       if (draft.isErr()) return draft;
 
       const [day] = await tx
-        .select({ status: inventoryDays.status })
+        .select({
+          id: inventoryDays.id,
+          status: inventoryDays.status,
+          branchId: inventoryDays.branchId,
+          businessDate: inventoryDays.businessDate,
+        })
         .from(inventoryDays)
         .where(eq(inventoryDays.id, current.inventoryDayId))
         .for("update");
@@ -398,14 +403,15 @@ export class DrizzleInventoryRepo implements InventoryRepo {
         .from(receipts)
         .where(
           and(
-            eq(receipts.inventoryDayId, current.inventoryDayId),
+            eq(receipts.branchId, day!.branchId),
+            eq(receipts.businessDate, day!.businessDate),
             inArray(receipts.status, ["pending", "in_progress"]),
           ),
         );
       if (receiving) return Err(new ReceiptInProgressError());
 
       // What came in during the day is settled now that no receipt is open.
-      const received = await receivedByDay(tx, current.inventoryDayId);
+      const received = await receivedByDay(tx, day!);
       const items = await tx
         .select({ id: inventoryCountItems.id, supplyId: inventoryCountItems.supplyId })
         .from(inventoryCountItems)
@@ -503,7 +509,7 @@ async function newCountItems(
   supplyIds: string[],
 ) {
   const previous = await latestEarlierCounts(tx, day.branchId, day.businessDate, supplyIds);
-  const received = await receivedByDay(tx, day.id);
+  const received = await receivedByDay(tx, day);
   return supplyIds.map((supplyId) => ({
     inventoryCountId: countId,
     supplyId,
@@ -542,7 +548,10 @@ async function latestEarlierCounts(
 }
 
 /** What completed receipts and accepted transfers brought in on the day, per article. */
-async function receivedByDay(tx: Executor, dayId: string) {
+async function receivedByDay(
+  tx: Executor,
+  day: { id: string; branchId: string; businessDate: string },
+) {
   const fromReceipts = await tx
     .select({
       supplyId: receiptItems.supplyId,
@@ -550,7 +559,13 @@ async function receivedByDay(tx: Executor, dayId: string) {
     })
     .from(receiptItems)
     .innerJoin(receipts, eq(receiptItems.receiptId, receipts.id))
-    .where(and(eq(receipts.inventoryDayId, dayId), eq(receipts.status, "completed")))
+    .where(
+      and(
+        eq(receipts.branchId, day.branchId),
+        eq(receipts.businessDate, day.businessDate),
+        eq(receipts.status, "completed"),
+      ),
+    )
     .groupBy(receiptItems.supplyId);
   const fromTransfers = await tx
     .select({
@@ -561,7 +576,7 @@ async function receivedByDay(tx: Executor, dayId: string) {
     .innerJoin(branchTransfers, eq(branchTransferItems.transferId, branchTransfers.id))
     .where(
       and(
-        eq(branchTransfers.acceptedInventoryDayId, dayId),
+        eq(branchTransfers.acceptedInventoryDayId, day.id),
         eq(branchTransfers.status, "accepted"),
       ),
     )

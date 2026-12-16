@@ -32,7 +32,6 @@ export type ReceiptDetail = {
   id: string;
   receiptNumber: string;
   replenishmentRequestId: string;
-  inventoryDayId: string;
   businessDate: string;
   branch: { id: string; name: string };
   status: ReceiptStatus;
@@ -75,9 +74,9 @@ export type ReceiptItem = {
 
 // Rules:
 // - only a submitted order is received, once, and a manager only receives their branch's;
-// - a receipt belongs to an inventory day of its branch, which must not be closed;
+// - a receipt has a branch and a date; if the branch counted that date, the count must not be closed;
 // - a receipt is changed only while in progress;
-// - it completes on an open day, once every item was checked.
+// - it completes unless that date was closed, once every item was checked.
 
 export class ReceiptNotFoundError extends Error {
   readonly code = "RECEIPT_NOT_FOUND";
@@ -168,7 +167,7 @@ export function checkCompletable(
   dayStatus: string | undefined,
   items: readonly { checkedAt: Date | null }[],
 ): Result<void, InventoryDayClosedError | ReceiptHasNoItemsError | ReceiptItemsNotReviewedError> {
-  if (dayStatus !== "open") {
+  if (dayStatus === "closed") {
     return Err(new InventoryDayClosedError("Receipt cannot complete on a closed inventory day"));
   }
   if (items.length === 0) return Err(new ReceiptHasNoItemsError());

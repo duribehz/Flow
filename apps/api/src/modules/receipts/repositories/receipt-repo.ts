@@ -131,8 +131,8 @@ export class DrizzleReceiptRepo implements ReceiptRepo {
         .where(eq(receipts.replenishmentRequestId, requestId));
       if (existing) return Err(new ReceiptAlreadyExistsError());
 
-      const day = await openDay(tx, request.branchId, receipt.businessDate, actorId);
-      if (!day)
+      const day = await lockDay(tx, request.branchId, receipt.businessDate);
+      if (day?.status === "closed")
         return Err(new InventoryDayClosedError("Receipt date belongs to a closed inventory day"));
 
       const [created] = await tx
@@ -140,8 +140,8 @@ export class DrizzleReceiptRepo implements ReceiptRepo {
         .values({
           receiptNumber: generateShortCode(),
           replenishmentRequestId: requestId,
-          inventoryDayId: day.id,
           branchId: request.branchId,
+          businessDate: receipt.businessDate,
           status: "in_progress",
           receivedBy: actorId,
           startedAt: new Date(),
@@ -239,11 +239,7 @@ export class DrizzleReceiptRepo implements ReceiptRepo {
       if (locked.isErr()) return locked;
       const receipt = locked.unwrap();
 
-      const [day] = await tx
-        .select({ status: inventoryDays.status })
-        .from(inventoryDays)
-        .where(eq(inventoryDays.id, receipt.inventoryDayId))
-        .for("update");
+      const day = await lockDay(tx, receipt.branchId, receipt.businessDate);
       const items = await tx
         .select({
           supplyId: receiptItems.supplyId,
@@ -383,13 +379,13 @@ async function lockInProgress(
   id: string,
 ): Promise<
   Result<
-    { inventoryDayId: string; replenishmentRequestId: string; branchId: string },
+    { businessDate: string; replenishmentRequestId: string; branchId: string },
     ChangeReceiptError
   >
 > {
   const [receipt] = await tx
     .select({
-      inventoryDayId: receipts.inventoryDayId,
+      businessDate: receipts.businessDate,
       replenishmentRequestId: receipts.replenishmentRequestId,
       branchId: receipts.branchId,
       status: receipts.status,
@@ -404,31 +400,16 @@ async function lockInProgress(
 }
 
 /**
- * The branch's inventory day for `businessDate`, opened by `actorId` when it does not exist yet;
- * undefined when it is closed.
+ * Locks the branch's inventory day for `businessDate`, if one was opened for a count.
+ * Receipts never open days: a day exists only when someone counts the branch.
  */
-async function openDay(tx: Executor, branchId: string, businessDate: string, actorId: string) {
-  const findDay = async () =>
-    (
-      await tx
-        .select()
-        .from(inventoryDays)
-        .where(
-          and(eq(inventoryDays.branchId, branchId), eq(inventoryDays.businessDate, businessDate)),
-        )
-        .for("update")
-    )[0];
-
-  let day = await findDay();
-  if (!day) {
-    const [created] = await tx
-      .insert(inventoryDays)
-      .values({ branchId, businessDate, openedBy: actorId })
-      .onConflictDoNothing({ target: [inventoryDays.branchId, inventoryDays.businessDate] })
-      .returning();
-    day = created ?? (await findDay());
-  }
-  return day && day.status !== "closed" ? day : undefined;
+async function lockDay(tx: Executor, branchId: string, businessDate: string) {
+  const [day] = await tx
+    .select({ status: inventoryDays.status })
+    .from(inventoryDays)
+    .where(and(eq(inventoryDays.branchId, branchId), eq(inventoryDays.businessDate, businessDate)))
+    .for("update");
+  return day;
 }
 
 async function findReceipt(conn: Executor, id: string): Promise<ReceiptDetail | undefined> {
@@ -437,8 +418,7 @@ async function findReceipt(conn: Executor, id: string): Promise<ReceiptDetail | 
       id: receipts.id,
       receiptNumber: receipts.receiptNumber,
       replenishmentRequestId: receipts.replenishmentRequestId,
-      inventoryDayId: receipts.inventoryDayId,
-      businessDate: inventoryDays.businessDate,
+      businessDate: receipts.businessDate,
       branch: { id: branches.id, name: branches.name },
       status: receipts.status,
       receivedBy: { id: receivers.id, userName: receivers.userName },
@@ -449,7 +429,6 @@ async function findReceipt(conn: Executor, id: string): Promise<ReceiptDetail | 
       updatedAt: receipts.updatedAt,
     })
     .from(receipts)
-    .innerJoin(inventoryDays, eq(receipts.inventoryDayId, inventoryDays.id))
     .innerJoin(branches, eq(receipts.branchId, branches.id))
     .leftJoin(receivers, eq(receipts.receivedBy, receivers.id))
     .where(eq(receipts.id, id));

@@ -34,12 +34,13 @@ describe("receipt rules", () => {
     );
   });
 
-  test("completes on an open day once every item was checked", () => {
+  test("completes unless its day was closed, once every item was checked", () => {
     const checked = [{ checkedAt: now }];
 
     expect(checkCompletable("open", checked).isOk()).toBe(true);
     expect(checkCompletable("closed", checked).unwrapErr().code).toBe("INVENTORY_DAY_CLOSED");
-    expect(checkCompletable(undefined, checked).unwrapErr().code).toBe("INVENTORY_DAY_CLOSED");
+    // A receipt needs no inventory day: only a closed count day blocks it.
+    expect(checkCompletable(undefined, checked).isOk()).toBe(true);
     expect(checkCompletable("open", []).unwrapErr().code).toBe("RECEIPT_HAS_NO_ITEMS");
     expect(checkCompletable("open", [{ checkedAt: null }]).unwrapErr().code).toBe(
       "RECEIPT_ITEMS_NOT_REVIEWED",

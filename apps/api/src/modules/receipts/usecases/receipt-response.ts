@@ -35,7 +35,6 @@ export const ReceiptResponse = z
     id: z.uuid(),
     receiptNumber: z.string(),
     replenishmentRequestId: z.uuid(),
-    inventoryDayId: z.uuid(),
     businessDate: z.iso.date(),
     branch: z.object({ id: z.uuid(), name: z.string() }),
     status: z.enum(RECEIPT_STATUSES),

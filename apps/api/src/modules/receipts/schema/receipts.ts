@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   bigint,
   check,
+  date,
   index,
   pgEnum,
   pgTable,
@@ -12,7 +13,6 @@ import {
 } from "drizzle-orm/pg-core";
 
 import { branches } from "../../branches/schema/branches.js";
-import { inventoryDays } from "../../inventory/schema/inventory.js";
 import {
   replenishmentRequestItems,
   replenishmentRequests,
@@ -61,9 +61,7 @@ export const receipts = pgTable(
     replenishmentRequestId: uuid("replenishment_request_id")
       .notNull()
       .references(() => replenishmentRequests.id),
-    inventoryDayId: uuid("inventory_day_id")
-      .notNull()
-      .references(() => inventoryDays.id),
+    businessDate: date("business_date").notNull(),
     branchId: uuid("branch_id")
       .notNull()
       .references(() => branches.id),
@@ -78,7 +76,7 @@ export const receipts = pgTable(
   (table) => [
     uniqueIndex("receipts_receipt_number_unique").on(table.receiptNumber),
     uniqueIndex("receipts_replenishment_request_unique").on(table.replenishmentRequestId),
-    index("receipts_inventory_day_id_idx").on(table.inventoryDayId),
+    index("receipts_branch_date_idx").on(table.branchId, table.businessDate),
     index("receipts_branch_id_idx").on(table.branchId),
     index("receipts_status_idx").on(table.status),
   ],

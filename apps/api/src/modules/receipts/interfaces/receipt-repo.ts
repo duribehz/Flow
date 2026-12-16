@@ -94,7 +94,7 @@ export interface ReceiptRepo {
   /** Submitted orders without a receipt yet, oldest first. */
   findReceivable(filters: { branchId?: string }): Promise<ReceivableOrder[]>;
   /**
-   * Starts receiving a submitted order on a day of its branch (opening the day if needed),
+   * Starts receiving a submitted order on a date of its branch (it never opens an inventory day),
    * expecting everything that was ordered. `viewer`, when given, must have access to the branch.
    */
   createFromRequest(
